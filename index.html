@@ -63,6 +63,12 @@ ol#rank{list-style:none;margin:0;padding:0}
 #dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:9}
 #dlg .box{background:var(--card);color:var(--ink);border-radius:18px;padding:20px;max-width:360px;width:100%}
 #dlg .row{margin-top:16px;justify-content:flex-end}
+#shout{position:fixed;inset:0;background:var(--pink);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:10;text-align:center;padding:24px}
+#shout.hide{display:none}
+#shoutBig{font:400 clamp(80px,26vw,150px)/1 Jua,sans-serif}
+#shoutMsg{font-size:22px;font-weight:700;line-height:1.4;margin:0 0 8px;max-width:420px}
+#shout button{min-width:240px;min-height:60px;font-size:20px;background:#fff;color:#b40f5e}
+#shout #shoutCancel{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.7)}
 #mic{background:var(--teal);padding:0;min-width:56px;min-height:52px;display:grid;place-items:center;flex:none}#mic.rec{background:#d21f1f;animation:pulse 1s infinite}
 #wordForm button{flex:none;padding-inline:14px}
 @media(prefers-reduced-motion:reduce){#mic.rec{animation:none}}
@@ -110,7 +116,7 @@ ol#rank{list-style:none;margin:0;padding:0}
   <div class="lines"><span><b id="lineN">0</b>줄 완성 (<span id="needN">4</span>줄이면 빙고)</span><span class="dots" id="dots"></span></div>
   <button id="bingo" disabled>빙고!</button>
   <div id="doneBox" class="done hide"></div>
-  <p class="note">칸을 눌러 지우거나, 단어를 입력하면 자동으로 찾아 지워져요. 잘못 누른 칸은 다시 누르면 되돌아가요.</p>
+  <p class="note">칸을 눌러 지우거나, 단어를 입력하면 자동으로 찾아 지워져요. 잘못 누른 칸은 다시 누르면 되돌아가요. 줄을 다 채우면 빙고 버튼을 누르고 큰 소리로 "빙고!"를 외쳐야 랭킹에 올라가요.</p>
 </section>
 
 <section>
@@ -121,6 +127,14 @@ ol#rank{list-style:none;margin:0;padding:0}
 
 <div class="foot"><button class="ghost" id="resetBtn">새 게임 시작</button></div>
 </main>
+
+<div id="shout" class="hide">
+  <div id="shoutBig">빙고!</div>
+  <p id="shoutMsg"></p>
+  <button id="shoutRetry" type="button">다시 외치기</button>
+  <button id="shoutManual" type="button" class="hide">외쳤어요, 등록하기</button>
+  <button id="shoutCancel" type="button">취소</button>
+</div>
 
 <div id="view" class="hide"><div class="box">
   <h2 id="viewT"></h2>
@@ -334,12 +348,44 @@ $('mic').addEventListener('click',()=>{
   rec=r;$('mic').classList.add('rec');$('mic').setAttribute('aria-pressed','true');
   clearTimeout(flash.micMsg);$('micMsg').textContent='듣고 있어요… 단어를 말해 주세요.';
 });
-$('bingo').addEventListener('click',async()=>{
-  if(lineCount(me.marked)<S.size)return;
+// bingo: press the button, then shout "빙고" — the rank is recorded when the shout is heard
+async function claim(){
+  closeShout();
+  if(!me||lineCount(me.marked)<S.size||S.ranking.includes(myId)||claiming)return;
   claiming=true;render();
   await send({t:'bingo',r:S.round,id:myId,words:me.words,marked:me.marked});
   claiming=false;render();
+}
+const isBingo=t=>/빙고|빙구|빈고|핑고|빙꼬|삥고|bingo/i.test(String(t).replace(/\s+/g,''));
+let shoutRec=null,shoutTries=0,shoutOpen=false;
+function closeShout(){shoutOpen=false;$('shout').classList.add('hide');if(shoutRec){const r=shoutRec;shoutRec=null;try{r.abort()}catch(e){}}}
+function shoutState(big,msg,manual,noRetry){$('shoutBig').textContent=big;$('shoutMsg').textContent=msg;$('shoutManual').classList.toggle('hide',!manual);$('shoutRetry').classList.toggle('hide',!!shoutRec||!!noRetry)}
+function listenShout(){
+  if(!shoutOpen)return;
+  if(!SR){shoutState('빙고!','이 브라우저는 마이크가 안 돼요. 큰 소리로 "빙고!"를 외치고 아래 버튼을 눌러 주세요.',true,true);return}
+  let r,ok=false,blocked=false;
+  try{r=new SR()}catch(e){shoutState('빙고!','마이크를 쓸 수 없어요. 큰 소리로 "빙고!"를 외치고 아래 버튼을 눌러 주세요.',true,true);return}
+  r.lang='ko-KR';r.interimResults=true;r.maxAlternatives=5;r.continuous=false;
+  r.onresult=e=>{for(const res of e.results)for(const a of res)if(isBingo(a.transcript)){ok=true;claim();return}};
+  r.onerror=e=>{if(['not-allowed','service-not-allowed','audio-capture'].includes(e.error))blocked=true};
+  r.onend=()=>{
+    if(shoutRec!==r)return;shoutRec=null;
+    if(ok||!shoutOpen)return;
+    shoutTries++;
+    if(blocked)shoutState('빙고!','마이크 사용이 막혀 있어요. 큰 소리로 "빙고!"를 외치고 아래 버튼을 눌러 주세요.',true,true);
+    else shoutState('다시!','"빙고"를 듣지 못했어요. 아래 버튼을 누르고 더 크게 외쳐 주세요.',shoutTries>=3);
+  };
+  try{r.start()}catch(e){shoutState('빙고!','마이크를 쓸 수 없어요. 큰 소리로 "빙고!"를 외치고 아래 버튼을 눌러 주세요.',true,true);return}
+  shoutRec=r;shoutState('빙고!','지금 큰 소리로 "빙고!"라고 외치세요. 듣고 있어요…',shoutTries>=3);
+}
+$('bingo').addEventListener('click',()=>{
+  if(lineCount(me.marked)<S.size)return;
+  if(rec){try{rec.abort()}catch(e){}}
+  shoutOpen=true;shoutTries=0;$('shout').classList.remove('hide');listenShout();
 });
+$('shoutRetry').addEventListener('click',listenShout);
+$('shoutManual').addEventListener('click',claim);
+$('shoutCancel').addEventListener('click',closeShout);
 $('minus').addEventListener('click',()=>{const n=S.max-1;if(n>=2&&n>=S.order.length){S.max=n;render();req('PUT','/max',n)}});
 $('plus').addEventListener('click',()=>{const n=S.max+1;if(n<=10){S.max=n;render();req('PUT','/max',n)}});
 let pendingSize=0;
@@ -379,7 +425,7 @@ function rebuild(){
   Object.keys(ev).sort().forEach(k=>apply(ev[k]));
   if(me&&((me.round&&me.round!==S.round)||(me.ready&&me.words.length!==S.size*S.size)))clearMine();
 }
-function clearMine(){me=null;ls.set('bingo-me',null);$('board').innerHTML='';draft=Array(25).fill('');for(const i of $('fillGrid').children)i.value=''}
+function clearMine(){closeShout();me=null;ls.set('bingo-me',null);$('board').innerHTML='';draft=Array(25).fill('');for(const i of $('fillGrid').children)i.value=''}
 function connect(){
   const es=new EventSource(DB+'.json');
   const on=(e,merge)=>{let d;try{d=JSON.parse(e.data)}catch(x){return}if(!d||typeof d.path!=='string')return;setAt(d.path,d.data,merge);gotOpen=true;connected=true;rebuild();clearTimeout(connect.t);connect.t=setTimeout(render,30)};
