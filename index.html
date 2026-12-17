@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>빙고 게임</title>
-<meta name="description" content="2~10명이 각자 휴대폰으로 함께 하는 4x4 단어 빙고 게임입니다. 각자 16칸에 단어를 적고, 불린 단어를 눌러 지우거나 입력해 지웁니다. 4줄을 먼저 완성하고 빙고를 누른 순서대로 순위와 낼 금액이 모두의 화면에 실시간으로 표시됩니다. 분홍과 노랑의 빙고 공 느낌 화면입니다.">
+<meta name="description" content="2~10명이 각자 휴대폰으로 함께 하는 단어 빙고 게임입니다. 빙고판은 3x3, 4x4, 5x5 중에서 고르고 각자 칸에 단어를 적고, 불린 단어를 눌러 지우거나 입력해 지웁니다. 정해진 줄 수를 먼저 완성하고 빙고를 누른 순서대로 순위와 낼 금액이 모두의 화면에 실시간으로 표시됩니다. 분홍과 노랑의 빙고 공 느낌 화면입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -31,7 +31,8 @@ button.ghost{background:transparent;color:var(--pinkd);border:2px solid var(--li
 .row{display:flex;gap:8px}.row input{flex:1}
 .note{font-size:14px;color:var(--mute);margin:8px 0 0}
 .msg{min-height:22px;font-size:15px;font-weight:700;color:var(--pinkd);margin-top:8px}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.grid{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:6px}.grid.s5{gap:4px}.grid.s5 input{font-size:17px;min-height:60px;padding:6px 1px}.grid.s3 input{font-size:24px;min-height:84px}.grid.s5 .cell{border-radius:10px}
+.seg{display:flex;gap:6px}.seg button{min-width:64px;padding:6px 10px;font-size:18px;background:transparent;color:var(--pinkd);border:2px solid var(--line)}.seg button.on{background:var(--pink);color:#fff;border-color:var(--pink)}
 .grid input{font-size:20px;font-weight:700;padding:8px 2px;text-align:center;min-height:72px}
 .cell{aspect-ratio:1;border-radius:14px;background:var(--bg);color:var(--ink);border:2px solid var(--line);font-weight:700;font-size:clamp(20px,6.8vw,30px);padding:2px;line-height:1.15;word-break:keep-all;overflow-wrap:anywhere;position:relative}
 .cell.on{background:var(--sun);border-color:#e0a800;color:#4a3200;text-decoration:line-through;text-decoration-thickness:2px}
@@ -83,7 +84,7 @@ ol#rank{list-style:none;margin:0;padding:0}
 
 <section id="fill" class="hide">
   <h2>내 빙고판 채우기</h2>
-  <p class="note" style="margin:0 0 12px">16칸에 단어를 하나씩 적어 주세요. 같은 단어는 두 번 쓸 수 없어요.</p>
+  <p class="note" style="margin:0 0 12px"><span id="fillN">16</span>칸에 단어를 하나씩 적어 주세요. 같은 단어는 두 번 쓸 수 없어요.</p>
   <div class="grid" id="fillGrid"></div>
   <div class="msg" id="fillMsg"></div>
   <button id="readyBtn" style="width:100%;margin-top:8px">완료하고 게임 시작</button>
@@ -97,14 +98,14 @@ ol#rank{list-style:none;margin:0;padding:0}
   </form>
   <div class="grid" id="board"></div>
   <div class="msg" id="playMsg"></div>
-  <div class="lines"><span><b id="lineN">0</b>줄 완성 (4줄이면 빙고)</span><span class="dots" id="dots"></span></div>
+  <div class="lines"><span><b id="lineN">0</b>줄 완성 (<span id="needN">4</span>줄이면 빙고)</span><span class="dots" id="dots"></span></div>
   <button id="bingo" disabled>빙고!</button>
   <div id="doneBox" class="done hide"></div>
   <p class="note">칸을 눌러 지우거나, 단어를 입력하면 자동으로 찾아 지워져요. 잘못 누른 칸은 다시 누르면 되돌아가요.</p>
 </section>
 
 <section>
-  <div class="cnt"><h2 style="margin:0">랭킹</h2><span class="step"><button class="ghost" id="minus" type="button" aria-label="인원 줄이기">−</button><b id="maxN">6명</b><button class="ghost" id="plus" type="button" aria-label="인원 늘리기">+</button></span></div><div class="msg" id="maxMsg" style="margin:0 0 6px"></div>
+  <div class="cnt"><h2 style="margin:0">랭킹</h2><span class="step"><button class="ghost" id="minus" type="button" aria-label="인원 줄이기">−</button><b id="maxN">6명</b><button class="ghost" id="plus" type="button" aria-label="인원 늘리기">+</button></span></div><div class="cnt"><b>빙고판 크기</b><span class="seg" id="seg"><button type="button" data-z="3">3x3</button><button type="button" data-z="4">4x4</button><button type="button" data-z="5">5x5</button></span></div><div class="msg" id="maxMsg" style="margin:0 0 6px"></div>
   <ol id="rank"></ol>
   <p class="note" id="payNote"></p>
 </section>
@@ -113,8 +114,8 @@ ol#rank{list-style:none;margin:0;padding:0}
 </main>
 
 <div id="dlg" class="hide"><div class="box">
-  <h2>새 게임을 시작할까요?</h2>
-  <p>모든 참가자와 빙고판, 랭킹이 지워지고 처음부터 다시 참가해야 해요.</p>
+  <h2 id="dlgT">새 게임을 시작할까요?</h2>
+  <p id="dlgP">모든 참가자와 빙고판, 랭킹이 지워지고 처음부터 다시 참가해야 해요.</p>
   <div class="row"><button class="ghost" id="noBtn">취소</button><button id="yesBtn">새 게임</button></div>
 </div></div>
 
@@ -123,28 +124,29 @@ ol#rank{list-style:none;margin:0;padding:0}
 const DB='https://bingo-game-d5743-default-rtdb.asia-southeast1.firebasedatabase.app/bingo';
 const $=i=>document.getElementById(i);
 const pay=i=>(i*1000).toLocaleString('ko-KR')+'원';
-const LINES=[[0,1,2,3],[4,5,6,7],[8,9,10,11],[12,13,14,15],[0,4,8,12],[1,5,9,13],[2,6,10,14],[3,7,11,15],[0,5,10,15],[3,6,9,12]];
+const mkLines=n=>{const L=[],r=[...Array(n).keys()];r.forEach(i=>{L.push(r.map(j=>i*n+j));L.push(r.map(j=>j*n+i))});L.push(r.map(i=>i*n+i));L.push(r.map(i=>i*n+n-1-i));return L};
+const LINESET={3:mkLines(3),4:mkLines(4),5:mkLines(5)};
 const norm=s=>String(s||'').normalize('NFC').replace(/\s+/g,'').toLowerCase();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const lineCount=m=>LINES.filter(l=>l.every(i=>m[i])).length;
+const lineCount=m=>LINESET[S.size].filter(l=>l.every(i=>m[i])).length;
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 let myId=ls.get('bingo-id');if(!myId){myId='p'+Math.random().toString(36).slice(2,10);ls.set('bingo-id',myId)}
 // shared state rebuilt from the event log
-let S={round:'start',max:6,players:{},order:[],ranking:[]};
+let S={round:'start',max:6,size:4,players:{},order:[],ranking:[]};
 const seen=new Set();let connected=false,gotOpen=false;
 let me=ls.get('bingo-me');// {round,name,words,marked,ready}
-let draft=Array(16).fill(''),nickDraft=ls.get('bingo-nick')||'';
+let draft=Array(25).fill(''),nickDraft=ls.get('bingo-nick')||'';
 
 function apply(ev){
   if(!ev||typeof ev!=='object')return;
   const id=typeof ev.id==='string'?ev.id.slice(0,40):'';
   switch(ev.t){
-    case 'reset':S={round:String(ev.r||'r'),max:S.max,players:{},order:[],ranking:[]};break;
+    case 'reset':S={round:String(ev.r||'r'),max:S.max,size:S.size,players:{},order:[],ranking:[]};break;
         case 'join':{if(ev.r!==S.round||!id)break;const name=String(ev.name||'').slice(0,10);if(!name)break;
       if(!S.players[id]){if(S.order.length>=S.max)break;S.order.push(id);S.players[id]={name,lines:0,ready:false}}else S.players[id].name=name;break}
     case 'ready':if(ev.r===S.round&&S.players[id])S.players[id].ready=true;break;
-    case 'lines':if(ev.r===S.round&&S.players[id])S.players[id].lines=Math.max(0,Math.min(10,+ev.n||0));break;
+    case 'lines':if(ev.r===S.round&&S.players[id])S.players[id].lines=Math.max(0,Math.min(12,+ev.n||0));break;
     case 'bingo':if(ev.r===S.round&&S.players[id]&&!S.ranking.includes(id))S.ranking.push(id);break;
     case 'leave':if(ev.r===S.round&&S.players[id]&&!S.ranking.includes(id)){delete S.players[id];S.order=S.order.filter(x=>x!==id)}break;
   }
@@ -159,14 +161,26 @@ async function req(method,path,body){
 const send=ev=>req('POST','/events',{...ev,at:{'.sv':'timestamp'}});
 
 // fill grid inputs, created once
-$('fillGrid').innerHTML=Array.from({length:16},(_,i)=>`<input type="text" id="w${i}" maxlength="12" autocomplete="off" aria-label="${i+1}번 칸">`).join('');
-for(let i=0;i<16;i++)$('w'+i).addEventListener('input',e=>{draft[i]=e.target.value;$('fillMsg').textContent=''});
+// fill grid inputs, rebuilt only when the board size changes
+let builtSize=0;
+function buildFill(){
+  if(builtSize===S.size)return;builtSize=S.size;const N=S.size*S.size;
+  for(const g of [$('fillGrid'),$('board')]){g.style.setProperty('--n',S.size);g.className='grid s'+S.size}
+  $('fillGrid').innerHTML=Array.from({length:N},(_,i)=>`<input type="text" id="w${i}" maxlength="12" autocomplete="off" aria-label="${i+1}번 칸">`).join('');
+  for(let i=0;i<N;i++)$('w'+i).value=draft[i]||'';
+  $('board').innerHTML='';
+  $('fillN').textContent=N;$('needN').textContent=S.size;
+}
+$('fillGrid').addEventListener('input',e=>{const i=+e.target.id.slice(1);draft[i]=e.target.value;$('fillMsg').textContent=''});
+buildFill();
 $('nick').value=nickDraft;$('nick').addEventListener('input',e=>nickDraft=e.target.value);
 
 function flash(id,t){$(id).textContent=t;clearTimeout(flash[id]);flash[id]=setTimeout(()=>$(id).textContent='',2500)}
 const mine=()=>me&&me.round===S.round&&S.players[myId];
 
 function render(){
+  buildFill();
+  for(const b of $('seg').children)b.classList.toggle('on',+b.dataset.z===S.size);
   const st=$('status');
   st.textContent=!gotOpen?'연결 중…':(!connected?'연결이 끊겼어요. 다시 연결하는 중…':'');
   const m=mine();
@@ -187,12 +201,12 @@ function render(){
 function renderBoard(){
   const rk=S.ranking.indexOf(myId),locked=rk>=0;
   const b=$('board');
-  if(b.children.length!==16)b.innerHTML=Array.from({length:16},(_,i)=>`<button class="cell" id="c${i}" type="button"></button>`).join('');
-  me.words.forEach((w,i)=>{const c=$('c'+i);if(c.textContent!==w){c.textContent=w;const n=[...w].length;c.style.fontSize=n<=2?'clamp(24px,8.5vw,38px)':n===3?'clamp(19px,5.6vw,30px)':n===4?'clamp(19px,5.8vw,28px)':'clamp(15px,4.4vw,22px)'}c.classList.toggle('on',!!me.marked[i]);c.disabled=locked;c.setAttribute('aria-pressed',me.marked[i]?'true':'false')});
+  if(b.children.length!==me.words.length)b.innerHTML=Array.from({length:me.words.length},(_,i)=>`<button class="cell" id="c${i}" type="button"></button>`).join('');
+  me.words.forEach((w,i)=>{const c=$('c'+i);if(c.textContent!==w){c.textContent=w;const n=[...w].length;const f=4/S.size,q=n<=2?[24,8.5,38]:n===3?[19,5.6,30]:n===4?[19,5.8,28]:[15,4.4,22];c.style.fontSize=`clamp(${Math.round(q[0]*f)}px,${(q[1]*f).toFixed(2)}vw,${Math.round(q[2]*f)}px)`}c.classList.toggle('on',!!me.marked[i]);c.disabled=locked;c.setAttribute('aria-pressed',me.marked[i]?'true':'false')});
   const n=lineCount(me.marked);
   $('lineN').textContent=n;
-  $('dots').innerHTML=[0,1,2,3].map(i=>`<i class="${i<n?'on':''}"></i>`).join('');
-  $('bingo').disabled=locked||n<4||claiming;
+  $('dots').innerHTML=[...Array(S.size).keys()].map(i=>`<i class="${i<n?'on':''}"></i>`).join('');
+  $('bingo').disabled=locked||n<S.size||claiming;
   $('bingo').classList.toggle('hide',locked);
   $('doneBox').classList.toggle('hide',!locked);
   if(locked)$('doneBox').textContent=`${rk+1}등! 낼 금액 ${pay(rk)}`;
@@ -224,12 +238,13 @@ $('joinForm').addEventListener('submit',async e=>{
   joining=false;render();
 });
 $('readyBtn').addEventListener('click',async()=>{
-  const w=draft.map(s=>s.trim());
+  const N=S.size*S.size;
+  const w=draft.slice(0,N).map(s=>(s||'').trim());
   const empty=w.findIndex(s=>!s);
   if(empty>=0){$('w'+empty).focus();return flash('fillMsg',`${empty+1}번 칸이 비어 있어요.`)}
   const seenW=new Set();
-  for(let i=0;i<16;i++){const k=norm(w[i]);if(seenW.has(k)){$('w'+i).focus();return flash('fillMsg',`"${w[i]}"가 두 번 들어 있어요.`)}seenW.add(k)}
-  me={...me,words:w,marked:Array(16).fill(false),ready:true};ls.set('bingo-me',me);
+  for(let i=0;i<N;i++){const k=norm(w[i]);if(seenW.has(k)){$('w'+i).focus();return flash('fillMsg',`"${w[i]}"가 두 번 들어 있어요.`)}seenW.add(k)}
+  me={...me,words:w,marked:Array(N).fill(false),ready:true};ls.set('bingo-me',me);
   render();window.scrollTo(0,0);
   send({t:'ready',r:S.round,id:myId});
 });
@@ -238,7 +253,7 @@ function toggle(i,on){
   me.marked=me.marked.slice();me.marked[i]=on;ls.set('bingo-me',me);
   const c=$('c'+i);c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash');
   render();
-  clearTimeout(linesTimer);linesTimer=setTimeout(()=>{const n=lineCount(me.marked);if(n!==lastSentLines&&n!==(S.players[myId]||{}).lines){lastSentLines=n;send({t:'lines',r:S.round,id:myId,n})}},1500);
+  clearTimeout(linesTimer);linesTimer=setTimeout(()=>{if(!me||!me.ready)return;const n=lineCount(me.marked);if(n!==lastSentLines&&n!==(S.players[myId]||{}).lines){lastSentLines=n;send({t:'lines',r:S.round,id:myId,n})}},1500);
 }
 $('board').addEventListener('click',e=>{const c=e.target.closest('.cell');if(!c||c.disabled)return;const i=+c.id.slice(1);toggle(i,!me.marked[i])});
 $('wordForm').addEventListener('submit',e=>{
@@ -251,19 +266,28 @@ $('wordForm').addEventListener('submit',e=>{
   $('word').value='';
 });
 $('bingo').addEventListener('click',async()=>{
-  if(lineCount(me.marked)<4)return;
+  if(lineCount(me.marked)<S.size)return;
   claiming=true;render();
   await send({t:'bingo',r:S.round,id:myId});
   claiming=false;render();
 });
 $('minus').addEventListener('click',()=>{const n=S.max-1;if(n>=2&&n>=S.order.length){S.max=n;render();req('PUT','/max',n)}});
 $('plus').addEventListener('click',()=>{const n=S.max+1;if(n<=10){S.max=n;render();req('PUT','/max',n)}});
-$('resetBtn').addEventListener('click',()=>$('dlg').classList.remove('hide'));
+let pendingSize=0;
+const newGame=async size=>{if(size&&!(await req('PUT','/size',size)))return;if(await req('DELETE','/events'))send({t:'reset',r:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)})};
+function ask(size){
+  pendingSize=size;
+  $('dlgT').textContent=size?`빙고판을 ${size}x${size}로 바꿀까요?`:'새 게임을 시작할까요?';
+  $('dlgP').textContent=(size?'크기를 바꾸면 새 게임으로 시작돼요. ':'')+'모든 참가자와 빙고판, 랭킹이 지워지고 처음부터 다시 참가해야 해요.';
+  $('dlg').classList.remove('hide');
+}
+$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const z=+b.dataset.z;if(z===S.size)return;
+  if(S.order.length)ask(z);else{S.size=z;render();req('PUT','/size',z)}});
+$('resetBtn').addEventListener('click',()=>ask(0));
 $('noBtn').addEventListener('click',()=>$('dlg').classList.add('hide'));
-$('yesBtn').addEventListener('click',()=>{$('dlg').classList.add('hide');(async()=>{if(await req('DELETE','/events'))send({t:'reset',r:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)})})()});
+$('yesBtn').addEventListener('click',()=>{$('dlg').classList.add('hide');newGame(pendingSize)});
 
 function boot(d){
-  if(d&&Array.isArray(d.draft)){draft=d.draft.slice(0,16);while(draft.length<16)draft.push('');draft.forEach((v,i)=>$('w'+i).value=v)}
 }
 boot({});
 render();
@@ -280,12 +304,13 @@ function setAt(path,val,merge){
 }
 function rebuild(){
   const mx=Math.round(+root.max);
-  S={round:'start',max:mx>=2&&mx<=10?mx:6,players:{},order:[],ranking:[]};
+  const sz=Math.round(+root.size);
+  S={round:'start',max:mx>=2&&mx<=10?mx:6,size:sz===3||sz===5?sz:4,players:{},order:[],ranking:[]};
   const ev=root.events&&typeof root.events==='object'?root.events:{};
   Object.keys(ev).sort().forEach(k=>apply(ev[k]));
-  if(me&&me.round&&me.round!==S.round)clearMine();
+  if(me&&((me.round&&me.round!==S.round)||(me.ready&&me.words.length!==S.size*S.size)))clearMine();
 }
-function clearMine(){me=null;ls.set('bingo-me',null);$('board').innerHTML='';draft=Array(16).fill('');for(let i=0;i<16;i++)$('w'+i).value=''}
+function clearMine(){me=null;ls.set('bingo-me',null);$('board').innerHTML='';draft=Array(25).fill('');for(const i of $('fillGrid').children)i.value=''}
 function connect(){
   const es=new EventSource(DB+'.json');
   const on=(e,merge)=>{let d;try{d=JSON.parse(e.data)}catch(x){return}if(!d||typeof d.path!=='string')return;setAt(d.path,d.data,merge);gotOpen=true;connected=true;rebuild();clearTimeout(connect.t);connect.t=setTimeout(render,30)};
