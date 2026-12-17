@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>빙고 게임</title>
+<meta name="description" content="2~10명이 각자 휴대폰으로 함께 하는 4x4 단어 빙고 게임입니다. 각자 16칸에 단어를 적고, 불린 단어를 눌러 지우거나 입력해 지웁니다. 4줄을 먼저 완성하고 빙고를 누른 순서대로 순위와 낼 금액이 모두의 화면에 실시간으로 표시됩니다. 분홍과 노랑의 빙고 공 느낌 화면입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff6fa,#1c0b15);--card:light-dark(#ffffff,#2a1220);--ink:light-dark(#22111a,#fbeaf2);--mute:light-dark(#7a5a69,#c9a9b8);--pink:#e5197a;--pinkd:light-dark(#b40f5e,#ff5fa6);--sun:#ffcf26;--teal:light-dark(#007f86,#3fd3da);--line:light-dark(#f1cfe0,#4a2238)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--pink);color:#fff;padding:18px 16px 22px}
+header .in{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:12px;justify-content:space-between}
+h1{font:400 38px/1.05 Jua,"Noto Sans KR",sans-serif;margin:0;display:flex;align-items:center;gap:10px}
+h1 .ball{width:44px;height:44px;border-radius:50%;background:var(--sun);color:#22111a;display:grid;place-items:center;font-size:22px;box-shadow:inset -4px -4px 0 rgba(0,0,0,.12)}
+#who{font-size:14px;opacity:.95;text-align:right}
+main{max-width:560px;margin:0 auto;padding:16px}
+@media(max-width:480px){main{padding:10px}section{padding:14px 10px}}
+h2{font:400 24px/1.2 Jua,"Noto Sans KR",sans-serif;margin:0 0 10px}
+section{background:var(--card);border-radius:18px;padding:16px;margin-bottom:16px;box-shadow:0 2px 0 var(--line)}
+.hide{display:none!important}
+input[type=text]{font:inherit;font-size:19px;width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:48px}
+input[type=text]:focus{outline:none;border-color:var(--pink)}
+button{font:inherit;font-weight:700;min-height:48px;border:0;border-radius:12px;padding:10px 18px;cursor:pointer;background:var(--pink);color:#fff}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.ghost{background:transparent;color:var(--pinkd);border:2px solid var(--line)}
+.row{display:flex;gap:8px}.row input{flex:1}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.msg{min-height:22px;font-size:15px;font-weight:700;color:var(--pinkd);margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.grid input{font-size:20px;font-weight:700;padding:8px 2px;text-align:center;min-height:72px}
+.cell{aspect-ratio:1;border-radius:14px;background:var(--bg);color:var(--ink);border:2px solid var(--line);font-weight:700;font-size:clamp(20px,6.8vw,30px);padding:2px;line-height:1.15;word-break:keep-all;overflow-wrap:anywhere;position:relative}
+.cell.on{background:var(--sun);border-color:#e0a800;color:#4a3200;text-decoration:line-through;text-decoration-thickness:2px}
+.cell:disabled{opacity:1;cursor:default}
+.cell.flash{animation:fl .6s}
+@keyframes fl{50%{transform:scale(1.08)}}
+@media(prefers-reduced-motion:reduce){.cell:disabled{opacity:1;cursor:default}
+.cell.flash{animation:none}}
+.lines{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 4px}
+.dots{display:flex;gap:6px}.dots i{width:18px;height:18px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--pink)}
+#bingo{width:100%;font:400 30px/1 Jua,"Noto Sans KR",sans-serif;min-height:64px;margin-top:12px;background:var(--teal)}
+#bingo:not(:disabled){animation:pulse 1.2s infinite}
+@keyframes pulse{50%{transform:scale(1.03)}}
+@media(prefers-reduced-motion:reduce){#bingo:not(:disabled){animation:none}}
+.done{background:var(--sun);color:#4a3200;border-radius:14px;padding:12px;text-align:center;font-weight:700;margin-top:12px}
+ol#rank{list-style:none;margin:0;padding:0}
+#rank li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+#rank li:first-child{border-top:0}#rank li.empty{display:block}
+#rank .r{font:400 22px/1 Jua,sans-serif;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--line);color:var(--ink)}
+#rank li.ranked .r{background:var(--pink);color:#fff}
+#rank li.first .r{background:var(--sun);color:#4a3200}
+#rank .nm{font-weight:700;overflow-wrap:anywhere}
+#rank .st{font-size:13px;color:var(--mute)}
+#rank .pay{font:400 20px/1 Jua,sans-serif;color:var(--pinkd);text-align:right}
+#rank li.me .nm::after{content:" (나)";color:var(--mute);font-weight:400}
+.empty{color:var(--mute);font-size:15px}
+.foot{text-align:center;margin:8px 0 32px}
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:9}
+#dlg .box{background:var(--card);color:var(--ink);border-radius:18px;padding:20px;max-width:360px;width:100%}
+#dlg .row{margin-top:16px;justify-content:flex-end}
+#rank li.empty{display:block}.cnt{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.step{display:flex;align-items:center;gap:8px}.step button{min-width:48px;padding:0;font-size:22px}.step b{font:400 22px/1 Jua,sans-serif;min-width:48px;text-align:center}
+#status{font-size:14px;color:var(--mute);text-align:center;margin-bottom:12px}
+</style>
+</head>
+<body>
+<header><div class="in"><h1><span class="ball">B</span>빙고</h1><div id="who"></div></div></header>
+<main>
+<div id="status">연결 중…</div>
+
+<section id="join" class="hide">
+  <h2>게임 참가</h2>
+  <form id="joinForm" class="row">
+    <input type="text" id="nick" maxlength="10" placeholder="닉네임" autocomplete="off">
+    <button id="joinBtn">참가</button>
+  </form>
+  <div class="msg" id="joinMsg"></div>
+  <p class="note" id="maxNote"></p>
+</section>
+
+<section id="fill" class="hide">
+  <h2>내 빙고판 채우기</h2>
+  <p class="note" style="margin:0 0 12px">16칸에 단어를 하나씩 적어 주세요. 같은 단어는 두 번 쓸 수 없어요.</p>
+  <div class="grid" id="fillGrid"></div>
+  <div class="msg" id="fillMsg"></div>
+  <button id="readyBtn" style="width:100%;margin-top:8px">완료하고 게임 시작</button>
+</section>
+
+<section id="play" class="hide">
+  <h2>내 빙고판</h2>
+  <form id="wordForm" class="row" style="margin-bottom:12px">
+    <input type="text" id="word" placeholder="불린 단어 입력" autocomplete="off" enterkeyhint="done">
+    <button>지우기</button>
+  </form>
+  <div class="grid" id="board"></div>
+  <div class="msg" id="playMsg"></div>
+  <div class="lines"><span><b id="lineN">0</b>줄 완성 (4줄이면 빙고)</span><span class="dots" id="dots"></span></div>
+  <button id="bingo" disabled>빙고!</button>
+  <div id="doneBox" class="done hide"></div>
+  <p class="note">칸을 눌러 지우거나, 단어를 입력하면 자동으로 찾아 지워져요. 잘못 누른 칸은 다시 누르면 되돌아가요.</p>
+</section>
+
+<section>
+  <div class="cnt"><h2 style="margin:0">랭킹</h2><span class="step"><button class="ghost" id="minus" type="button" aria-label="인원 줄이기">−</button><b id="maxN">6명</b><button class="ghost" id="plus" type="button" aria-label="인원 늘리기">+</button></span></div><div class="msg" id="maxMsg" style="margin:0 0 6px"></div>
+  <ol id="rank"></ol>
+  <p class="note" id="payNote"></p>
+</section>
+
+<div class="foot"><button class="ghost" id="resetBtn">새 게임 시작</button></div>
+</main>
+
+<div id="dlg" class="hide"><div class="box">
+  <h2>새 게임을 시작할까요?</h2>
+  <p>모든 참가자와 빙고판, 랭킹이 지워지고 처음부터 다시 참가해야 해요.</p>
+  <div class="row"><button class="ghost" id="noBtn">취소</button><button id="yesBtn">새 게임</button></div>
+</div></div>
+
+<script>
+{
+const TOPIC='bingo-wvsc4mppsh0mpabn';
+const BASE='https://ntfy.sh/'+TOPIC;
+const $=i=>document.getElementById(i);
+const pay=i=>(i*1000).toLocaleString('ko-KR')+'원';
+const LINES=[[0,1,2,3],[4,5,6,7],[8,9,10,11],[12,13,14,15],[0,4,8,12],[1,5,9,13],[2,6,10,14],[3,7,11,15],[0,5,10,15],[3,6,9,12]];
+const norm=s=>String(s||'').normalize('NFC').replace(/\s+/g,'').toLowerCase();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lineCount=m=>LINES.filter(l=>l.every(i=>m[i])).length;
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+let myId=ls.get('bingo-id');if(!myId){myId='p'+Math.random().toString(36).slice(2,10);ls.set('bingo-id',myId)}
+// shared state rebuilt from the event log
+let S={round:'start',max:6,players:{},order:[],ranking:[]};
+const seen=new Set();let connected=false,gotOpen=false;
+let me=ls.get('bingo-me');// {round,name,words,marked,ready}
+let draft=Array(16).fill(''),nickDraft=ls.get('bingo-nick')||'';
+
+function apply(ev){
+  if(!ev||typeof ev!=='object')return;
+  const id=typeof ev.id==='string'?ev.id.slice(0,40):'';
+  switch(ev.t){
+    case 'reset':S={round:String(ev.r||'r'),max:S.max,players:{},order:[],ranking:[]};break;
+    case 'max':{const n=Math.round(+ev.n);if(n>=2&&n<=10)S.max=n;break}
+    case 'join':{if(ev.r!==S.round||!id)break;const name=String(ev.name||'').slice(0,10);if(!name)break;
+      if(!S.players[id]){if(S.order.length>=S.max)break;S.order.push(id);S.players[id]={name,lines:0,ready:false}}else S.players[id].name=name;break}
+    case 'ready':if(ev.r===S.round&&S.players[id])S.players[id].ready=true;break;
+    case 'lines':if(ev.r===S.round&&S.players[id])S.players[id].lines=Math.max(0,Math.min(10,+ev.n||0));break;
+    case 'bingo':if(ev.r===S.round&&S.players[id]&&!S.ranking.includes(id))S.ranking.push(id);break;
+    case 'leave':if(ev.r===S.round&&S.players[id]&&!S.ranking.includes(id)){delete S.players[id];S.order=S.order.filter(x=>x!==id)}break;
+  }
+}
+async function send(ev){
+  for(let t=0;t<3;t++){
+    try{const r=await fetch(BASE,{method:'POST',body:JSON.stringify(ev)});if(r.ok)return true;if(r.status===429){flash('playMsg','요청이 너무 많아요. 잠시 후 다시 해 주세요.');return false}}catch(e){}
+    await new Promise(r=>setTimeout(r,800*(t+1)));
+  }
+  $('status').textContent='전송에 실패했어요. 인터넷 연결을 확인해 주세요.';return false;
+}
+
+// fill grid inputs, created once
+$('fillGrid').innerHTML=Array.from({length:16},(_,i)=>`<input type="text" id="w${i}" maxlength="12" autocomplete="off" aria-label="${i+1}번 칸">`).join('');
+for(let i=0;i<16;i++)$('w'+i).addEventListener('input',e=>{draft[i]=e.target.value;$('fillMsg').textContent=''});
+$('nick').value=nickDraft;$('nick').addEventListener('input',e=>nickDraft=e.target.value);
+
+function flash(id,t){$(id).textContent=t;clearTimeout(flash[id]);flash[id]=setTimeout(()=>$(id).textContent='',2500)}
+const mine=()=>me&&me.round===S.round&&S.players[myId];
+
+function render(){
+  const st=$('status');
+  st.textContent=!gotOpen?'연결 중…':(!connected?'연결이 끊겼어요. 다시 연결하는 중…':'');
+  const m=mine();
+  $('join').classList.toggle('hide',!gotOpen||!!m);
+  $('fill').classList.toggle('hide',!(m&&!me.ready));
+  $('play').classList.toggle('hide',!(m&&me.ready));
+  const list=S.order.filter(id=>S.players[id]);
+  $('who').textContent=m?me.name+' 님':(gotOpen?list.length+'/'+S.max+'명 참가':'');
+  $('maxN').textContent=S.max+'명';$('minus').disabled=S.max<=2||S.max<=list.length;$('plus').disabled=S.max>=10;
+  $('maxNote').textContent=`이번 게임은 최대 ${S.max}명까지 참가할 수 있어요. 인원은 랭킹 옆 −/+ 로 바꿀 수 있어요.`;
+  $('payNote').textContent=Array.from({length:S.max},(_,i)=>`${i+1}등 ${pay(i)}`).join(' · ');
+  const full=list.length>=S.max;
+  $('joinBtn').disabled=full||joining;
+  $('joinMsg').textContent=full&&!m?`이미 ${S.max}명이 참가했어요.`:'';
+  if(m&&me.ready)renderBoard();
+  renderRank(list);
+}
+function renderBoard(){
+  const rk=S.ranking.indexOf(myId),locked=rk>=0;
+  const b=$('board');
+  if(b.children.length!==16)b.innerHTML=Array.from({length:16},(_,i)=>`<button class="cell" id="c${i}" type="button"></button>`).join('');
+  me.words.forEach((w,i)=>{const c=$('c'+i);if(c.textContent!==w){c.textContent=w;const n=[...w].length;c.style.fontSize=n<=2?'clamp(24px,8.5vw,38px)':n===3?'clamp(19px,5.6vw,30px)':n===4?'clamp(19px,5.8vw,28px)':'clamp(15px,4.4vw,22px)'}c.classList.toggle('on',!!me.marked[i]);c.disabled=locked;c.setAttribute('aria-pressed',me.marked[i]?'true':'false')});
+  const n=lineCount(me.marked);
+  $('lineN').textContent=n;
+  $('dots').innerHTML=[0,1,2,3].map(i=>`<i class="${i<n?'on':''}"></i>`).join('');
+  $('bingo').disabled=locked||n<4||claiming;
+  $('bingo').classList.toggle('hide',locked);
+  $('doneBox').classList.toggle('hide',!locked);
+  if(locked)$('doneBox').textContent=`${rk+1}등! 낼 금액 ${pay(rk)}`;
+  $('word').disabled=locked;
+}
+function renderRank(list){
+  const rows=S.ranking.filter(id=>S.players[id]).map((id,i)=>({id,rank:i+1,st:'빙고!'}));
+  const rest=list.filter(id=>!S.ranking.includes(id));
+  const autoLast=list.length>=2&&rest.length===1;
+  rest.slice().sort((a,b)=>S.players[b].lines-S.players[a].lines).forEach(id=>{const p=S.players[id];
+    rows.push({id,rank:autoLast?list.length:0,st:autoLast?'자동 꼴등':(p.ready?p.lines+'줄':'빙고판 작성 중')})});
+  $('rank').innerHTML=rows.length?rows.map(r=>`<li class="${r.rank?'ranked':''} ${r.rank===1?'first':''} ${r.id===myId?'me':''}"><span class="r">${r.rank||'–'}</span><span><div class="nm">${esc(S.players[r.id].name)}</div><div class="st">${esc(r.st)}</div></span><span class="pay">${r.rank?esc(pay(r.rank-1)):''}</span></li>`).join(''):'<li class="empty">아직 참가한 사람이 없어요.</li>';
+}
+
+let joining=false,claiming=false;
+$('joinForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const name=nickDraft.trim().slice(0,10);
+  if(!name)return flash('joinMsg','닉네임을 입력해 주세요.');
+  const list=S.order.filter(id=>S.players[id]);
+  if(list.length>=S.max)return flash('joinMsg',`이미 ${S.max}명이 참가했어요.`);
+  if(list.some(id=>id!==myId&&S.players[id].name===name))return flash('joinMsg','같은 닉네임이 있어요.');
+  ls.set('bingo-nick',name);
+  const keep=me&&me.round===S.round;
+  me={round:S.round,name,words:keep?me.words:[],marked:keep?me.marked:[],ready:keep?me.ready:false};ls.set('bingo-me',me);
+  joining=true;render();
+  await send({t:'join',r:S.round,id:myId,name});
+  if(me.ready)await send({t:'ready',r:S.round,id:myId});
+  joining=false;render();
+});
+$('readyBtn').addEventListener('click',async()=>{
+  const w=draft.map(s=>s.trim());
+  const empty=w.findIndex(s=>!s);
+  if(empty>=0){$('w'+empty).focus();return flash('fillMsg',`${empty+1}번 칸이 비어 있어요.`)}
+  const seenW=new Set();
+  for(let i=0;i<16;i++){const k=norm(w[i]);if(seenW.has(k)){$('w'+i).focus();return flash('fillMsg',`"${w[i]}"가 두 번 들어 있어요.`)}seenW.add(k)}
+  me={...me,words:w,marked:Array(16).fill(false),ready:true};ls.set('bingo-me',me);
+  render();window.scrollTo(0,0);
+  send({t:'ready',r:S.round,id:myId});
+});
+let lastSentLines=-1,linesTimer;
+function toggle(i,on){
+  me.marked=me.marked.slice();me.marked[i]=on;ls.set('bingo-me',me);
+  const c=$('c'+i);c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash');
+  render();
+  clearTimeout(linesTimer);linesTimer=setTimeout(()=>{const n=lineCount(me.marked);if(n!==lastSentLines&&n!==(S.players[myId]||{}).lines){lastSentLines=n;send({t:'lines',r:S.round,id:myId,n})}},1500);
+}
+$('board').addEventListener('click',e=>{const c=e.target.closest('.cell');if(!c||c.disabled)return;const i=+c.id.slice(1);toggle(i,!me.marked[i])});
+$('wordForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const v=norm($('word').value);if(!v)return;
+  const i=me.words.findIndex(w=>norm(w)===v);
+  if(i<0)flash('playMsg',`"${$('word').value.trim()}"는 내 빙고판에 없어요.`);
+  else if(me.marked[i])flash('playMsg','이미 지운 칸이에요.');
+  else{toggle(i,true);flash('playMsg',`"${me.words[i]}" 지웠어요!`)}
+  $('word').value='';
+});
+$('bingo').addEventListener('click',async()=>{
+  if(lineCount(me.marked)<4)return;
+  claiming=true;render();
+  await send({t:'bingo',r:S.round,id:myId});
+  claiming=false;render();
+});
+$('minus').addEventListener('click',()=>{const n=S.max-1;if(n>=2&&n>=S.order.length){S.max=n;render();send({t:'max',n})}});
+$('plus').addEventListener('click',()=>{const n=S.max+1;if(n<=10){S.max=n;render();send({t:'max',n})}});
+$('resetBtn').addEventListener('click',()=>$('dlg').classList.remove('hide'));
+$('noBtn').addEventListener('click',()=>$('dlg').classList.add('hide'));
+$('yesBtn').addEventListener('click',()=>{$('dlg').classList.add('hide');send({t:'reset',r:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)})});
+
+function boot(d){
+  if(d&&Array.isArray(d.draft)){draft=d.draft.slice(0,16);while(draft.length<16)draft.push('');draft.forEach((v,i)=>$('w'+i).value=v)}
+}
+boot({});
+render();
+
+// connect: read what ntfy still holds, then listen live
+let lastId='all';
+function handle(d,live){
+  if(!d||d.event!=='message'||seen.has(d.id))return;
+  seen.add(d.id);lastId=d.id;
+  let ev;try{ev=JSON.parse(d.message)}catch(e){return}
+  apply(ev);
+  if(live&&ev.t==='reset')clearMine();
+}
+function clearMine(){if(me&&me.round!==S.round){me=null;ls.set('bingo-me',null);$('board').innerHTML='';draft=Array(16).fill('');for(let i=0;i<16;i++)$('w'+i).value=''}}
+async function connect(){
+  for(;;){
+    try{
+      const r=await fetch(BASE+'/json?poll=1&since='+lastId);
+      if(r.ok){(await r.text()).split('\n').forEach(l=>{if(l.trim()){try{handle(JSON.parse(l),false)}catch(e){}}});break}
+    }catch(e){}
+    $('status').textContent='연결 중… 인터넷 연결을 확인해 주세요.';
+    await new Promise(r=>setTimeout(r,3000));
+  }
+  clearMine();
+  gotOpen=true;connected=true;render();
+  const open=()=>{
+    const es=new EventSource(BASE+'/sse?since='+lastId);
+    es.onopen=()=>{connected=true;render()};
+    es.onmessage=m=>{let d;try{d=JSON.parse(m.data)}catch(e){return}handle(d,true);clearTimeout(open.t);open.t=setTimeout(render,30)};
+    es.onerror=()=>{connected=false;render();if(es.readyState===2){setTimeout(open,3000)}};
+  };
+  open();
+}
+connect();
+// ntfy keeps messages ~12h; if my join fell out of the log, re-join automatically
+setInterval(()=>{if(gotOpen&&me&&me.round===S.round&&!S.players[myId]&&!joining&&S.order.length<S.max){send({t:'join',r:S.round,id:myId,name:me.name})}},20000);
+}
+</script>
+</body>
+</html>
