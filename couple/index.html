@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>부부 텔레파시</title>
-<meta name="description" content="부부가 한 팀이 되어 같은 질문에 각자 휴대폰으로 답하고, 두 사람의 답이 같으면 점수를 얻는 송년회 게임입니다.">
+<title>가족 텔레파시</title>
+<meta name="description" content="부모와 자식이 한 조가 되어 같은 질문에 각자 휴대폰으로 답하고, 두 사람의 답이 같으면 점수를 얻는 송년회 게임입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -62,7 +62,7 @@ button.wide{width:100%;margin-top:12px}
 .score .tag{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font:400 20px/1 Jua,sans-serif}
 .score .nm{font-weight:700;font-size:19px;overflow-wrap:anywhere}
 .score .p{font:400 28px/1 Jua,sans-serif;color:var(--redd)}
-.score li.mine .nm::after{content:" (우리 팀)";color:var(--mute);font-weight:400;font-size:15px}
+.score li.mine .nm::after{content:" (우리 조)";color:var(--mute);font-weight:400;font-size:15px}
 .trophy{font:400 64px/1 Jua,sans-serif;text-align:center;margin:4px 0}
 .win{font:400 30px/1.3 Jua,"Noto Sans KR",sans-serif;text-align:center;margin:0 0 14px;word-break:keep-all}
 .big{font:400 26px/1 Jua,"Noto Sans KR",sans-serif;min-height:68px}
@@ -75,27 +75,27 @@ button.wide{width:100%;margin-top:12px}
 </style>
 </head>
 <body>
-<header><div class="in"><h1><span class="hrt">♥</span>부부 텔레파시</h1><div id="who"></div></div></header>
+<header><div class="in"><h1><span class="hrt">♥</span>가족 텔레파시</h1><div id="who"></div></div></header>
 <main>
 <div id="status">연결 중…</div>
 
 <section id="join" class="hide">
   <h2>게임 참가</h2>
   <input type="text" id="nick" maxlength="8" placeholder="내 이름" autocomplete="off">
-  <div class="label">우리 부부 팀을 골라 주세요</div>
+  <div class="label">부모님과 자식이 같은 조를 골라 주세요</div>
   <div class="teams" id="teamPick"></div>
   <div class="msg" id="joinMsg"></div>
   <button id="joinBtn" class="wide big">참가하기</button>
-  <p class="note">부부가 같은 팀을 고르면 돼요. 한 팀에 2명까지 들어갈 수 있어요.</p>
+  <p class="note">부모 1명과 자식 1명이 같은 조를 고르면 돼요. 한 조에 2명까지 들어갈 수 있어요.</p>
 </section>
 
 <section id="lobby" class="hide">
-  <h2>팀이 모이면 시작해요</h2>
+  <h2>조가 모이면 시작해요</h2>
   <div class="teams" id="teamList"></div>
   <div class="label">문제 수</div>
   <div class="seg" id="qCount"><button type="button" data-n="5">5</button><button type="button" data-n="10">10</button><button type="button" data-n="15">15</button><button type="button" data-n="20">20</button></div>
   <button id="startBtn" class="wide big">게임 시작</button>
-  <p class="note">같은 질문에 부부가 각자 답해요. 두 사람의 답이 같으면 팀 1점! 아무나 시작을 누르면 모두의 화면에 첫 문제가 나와요.</p>
+  <p class="note">같은 질문에 부모와 자식이 각자 답해요. 두 사람의 답이 같으면 조 1점! 아무나 시작을 누르면 모두의 화면에 첫 문제가 나와요.</p>
 </section>
 
 <section id="quiz" class="hide">
@@ -106,7 +106,7 @@ button.wide{width:100%;margin-top:12px}
   <div class="label" style="margin-top:10px">답한 사람 <span id="ansN"></span></div>
   <div class="wait" id="waitList"></div>
   <button id="revealBtn" class="wide ghost">지금 답 공개하기</button>
-  <p class="note">모두 답하면 자동으로 공개돼요. 공개 전까지는 답을 바꿀 수 있어요. 배우자 화면은 보지 마세요!</p>
+  <p class="note">모두 답하면 자동으로 공개돼요. 공개 전까지는 답을 바꿀 수 있어요. 짝의 화면은 보지 마세요!</p>
 </section>
 
 <section id="reveal" class="hide">
@@ -119,17 +119,17 @@ button.wide{width:100%;margin-top:12px}
 <section id="final" class="hide">
   <div class="trophy">🏆</div>
   <div class="win" id="winText"></div>
-  <button id="againBtn" class="wide big">같은 팀으로 한 판 더</button>
+  <button id="againBtn" class="wide big">같은 조로 한 판 더</button>
 </section>
 
 <section id="scoreBox" class="hide">
-  <h2>팀 점수</h2>
+  <h2>조 점수</h2>
   <ol class="score" id="score"></ol>
 </section>
 
 <div class="foot">
-  <button class="ghost" id="leaveBtn">팀 바꾸기</button>
-  <button class="ghost" id="resetBtn">처음부터 (팀 다시 짜기)</button>
+  <button class="ghost" id="leaveBtn">조 바꾸기</button>
+  <button class="ghost" id="resetBtn">처음부터 (조 다시 짜기)</button>
 </div>
 </main>
 
@@ -144,38 +144,38 @@ button.wide{width:100%;margin-top:12px}
 // Stored under the bingo node so the existing Firebase rules already allow it. The bingo page ignores this key.
 const DB='https://bingo-game-d5743-default-rtdb.asia-southeast1.firebasedatabase.app/bingo/couple';
 const TEAMS=3;
-const H='남편',W='아내';
+const H='부모',W='자식';
 const QS=[
- ['우리 집 리모컨 주인은?',[H,W]],
- ['부부싸움 후 먼저 말 거는 사람은?',[H,W]],
- ['드라마 보다가 더 잘 우는 사람은?',[H,W]],
- ['아침잠이 더 많은 사람은?',[H,W]],
- ['잔소리를 더 많이 하는 사람은?',[H,W]],
  ['휴대폰을 더 오래 들여다보는 사람은?',[H,W]],
+ ['아침잠이 더 많은 사람은?',[H,W]],
  ['노래방에서 마이크를 더 오래 잡는 사람은?',[H,W]],
- ['외식 메뉴를 결정하는 사람은?',[H,W]],
- ['연애할 때 약속 장소에서 더 많이 기다린 사람은?',[H,W]],
- ['음식을 할 때 손이 더 큰 사람은?',[H,W]],
+ ['드라마 보다가 더 잘 우는 사람은?',[H,W]],
  ['길을 더 잘 찾는 사람은?',[H,W]],
- ['먼저 좋아한 사람은?',[H,W]],
- ['우리 집 돈 관리는 누가?',[H,W,'둘이 같이']],
- ['우리 부부가 처음 만난 계절은?',['봄','여름','가을','겨울']],
- ['우리 부부 첫 데이트 장소는?',['다방·카페','영화관','식당','공원·야외']],
- ['여행을 간다면 우리 부부가 더 좋아하는 곳은?',['바다','산','도시','집이 최고']],
- ['남편이 제일 좋아하는 음식은?',['한식','중식','일식','양식']],
- ['아내가 제일 좋아하는 음식은?',['한식','중식','일식','양식']],
- ['쉬는 날 남편이 주로 하는 일은?',['잠','TV','운동·산책','취미']],
- ['쉬는 날 아내가 주로 하는 일은?',['잠','TV','운동·산책','취미']],
- ['아내가 받고 싶은 선물 1순위는?',['현금','꽃','옷·가방','여행']],
- ['남편이 받고 싶은 선물 1순위는?',['현금','옷·신발','건강식품','여행']],
- ['남편이 그나마 잘하는 집안일은?',['설거지','청소','빨래','분리수거']],
- ['다시 태어나도 지금 배우자와 결혼한다?',['당연하지','고민해 본다','글쎄…','비밀']],
- ['내년에 우리 부부가 제일 하고 싶은 것은?',['여행','건강 관리','새 취미','돈 모으기']],
- ['지금 배우자에게 제일 필요한 것은?',['휴식','용돈','운동','칭찬']],
- ['우리 부부 싸움의 가장 흔한 이유는?',['돈','집안일','자녀','말투']],
- ['남편의 가장 큰 매력은?',['성실함','유머','다정함','외모']],
- ['아내의 가장 큰 매력은?',['알뜰함','유머','다정함','외모']],
- ['10년 뒤 우리 부부가 살고 싶은 곳은?',['지금 집','시골 전원주택','바닷가','자녀 근처']],
+ ['둘 중 고집이 더 센 사람은?',[H,W]],
+ ['둘 중 더 많이 먹는 사람은?',[H,W]],
+ ['둘 중 돈을 더 잘 아끼는 사람은?',[H,W]],
+ ['서운할 때 먼저 연락하는 사람은?',[H,W]],
+ ['둘 중 요리를 더 잘하는 사람은?',[H,W]],
+ ['둘 중 기계를 더 잘 다루는 사람은?',[H,W]],
+ ['둘 중 더 잘 삐지는 사람은?',[H,W]],
+ ['부모님이 제일 좋아하는 음식은?',['한식','중식','일식','양식']],
+ ['자식이 제일 좋아하는 음식은?',['한식','중식','일식','양식']],
+ ['쉬는 날 부모님이 주로 하는 일은?',['잠','TV','운동·산책','취미']],
+ ['쉬는 날 자식이 주로 하는 일은?',['잠','휴대폰·TV','운동','친구 만나기']],
+ ['부모님이 받고 싶은 선물 1순위는?',['현금','건강식품','여행','옷·신발']],
+ ['자식이 받고 싶은 선물 1순위는?',['현금','전자기기','여행','옷·신발']],
+ ['부모님이 자식에게 가장 많이 하는 말은?',['밥은 먹었니','일찍 다녀라','건강 챙겨라','사랑한다']],
+ ['자식이 부모님께 가장 많이 하는 말은?',['알았어요','나중에요','괜찮아요','사랑해요']],
+ ['자식이 어릴 때 가장 많이 혼난 이유는?',['공부','게임·TV','형제 싸움','늦게 들어옴']],
+ ['자식이 어릴 때 꿈은?',['선생님','의사','연예인·운동선수','기억 안 남']],
+ ['부모님의 가장 큰 매력은?',['다정함','유머','성실함','외모']],
+ ['자식의 가장 큰 매력은?',['다정함','유머','성실함','외모']],
+ ['부모님이 요즘 가장 걱정하는 것은?',['건강','자식 일','돈','노후']],
+ ['지금 부모님께 가장 필요한 것은?',['휴식','용돈','운동','자식 연락']],
+ ['지금 자식에게 가장 필요한 것은?',['휴식','용돈','운동','칭찬']],
+ ['부모님 휴대폰에 자식은 어떻게 저장돼 있을까?',['이름','애칭·별명','아들·딸','기타']],
+ ['우리 가족 모임에 빠지지 않는 메뉴는?',['고기','회','치킨·피자','집밥']],
+ ['내년에 둘이 함께 하고 싶은 것은?',['여행','맛집 탐방','운동','자주 연락하기']],
 ];
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -242,14 +242,14 @@ function rebuild(){
   Object.keys(ev).sort().forEach(k=>apply(ev[k]));
 }
 const teamMembers=t=>Object.entries(S.players).filter(([,p])=>p.team===t).sort((x,y)=>x[1].at-y[1].at).map(([k,p])=>({id:k,...p}));
-const teamName=t=>{const m=teamMembers(t);return m.length?m.map(p=>p.name).join(' ♥ '):'빈 팀'};
+const teamName=t=>{const m=teamMembers(t);return m.length?m.map(p=>p.name).join(' ♥ '):'빈 조'};
 
 function renderTeams(el,clickable){
   el.innerHTML=Array.from({length:TEAMS},(_,t)=>{
     const m=teamMembers(t);const full=m.length>=2&&!m.some(p=>p.id===myId);
     const names=m.length?m.map(p=>esc(p.name)+(p.id===myId?' (나)':'')).join(' ♥ '):'아직 아무도 없어요';
     const sub=m.length>=2?'2명 완성':m.length===1?'1자리 남음':'2자리 남음';
-    return `<${clickable?'button type="button"':'div'} class="team t${t}${clickable&&pickTeam===t?' on':''}" data-t="${t}" ${clickable&&full?'disabled':''}><span class="tag">${t+1}</span><span class="mem">${names}<small>${t+1}팀 · ${sub}</small></span></${clickable?'button':'div'}>`;
+    return `<${clickable?'button type="button"':'div'} class="team t${t}${clickable&&pickTeam===t?' on':''}" data-t="${t}" ${clickable&&full?'disabled':''}><span class="tag">${t+1}</span><span class="mem">${names}<small>${t+1}조 · ${sub}</small></span></${clickable?'button':'div'}>`;
   }).join('');
 }
 
@@ -257,7 +257,7 @@ function render(){
   if(!S)return;
   $('status').textContent=connected?'':'연결 중… 잠시만 기다려 주세요.';
   const me=S.players[myId];const G=S.game;
-  $('who').textContent=me?`${me.name} · ${me.team+1}팀`:'';
+  $('who').textContent=me?`${me.name} · ${me.team+1}조`:'';
   const show=id=>['join','lobby','quiz','reveal','final'].forEach(x=>$(x).classList.toggle('hide',x!==id));
   $('leaveBtn').classList.toggle('hide',!me);
   $('scoreBox').classList.toggle('hide',!G);
@@ -279,19 +279,19 @@ function render(){
   if(G.ended){
     show('final');
     const top=Math.max(...ranked.map(t=>sc[t]));const win=ranked.filter(t=>sc[t]===top);
-    $('winText').innerHTML=win.length>1?`공동 우승!<br>${win.map(t=>esc(teamName(t))).join('<br>')}`:`우승은 ${win[0]+1}팀<br>${esc(teamName(win[0]))}!`;
+    $('winText').innerHTML=win.length>1?`공동 우승!<br>${win.map(t=>esc(teamName(t))).join('<br>')}`:`우승은 ${win[0]+1}조<br>${esc(teamName(win[0]))}!`;
     return;
   }
   const n=G.n,[q,opts]=QS[G.order[n]];
   if(G.revealed.has(n)){
     show('reveal');
     $('rNo').textContent=`${n+1}번 문제 결과`;$('rText').textContent=q;
-    $('resList').innerHTML=(G.snap[n]||[]).map(r=>`<div class="res${r.match?' match':''}"><div class="hd"><span class="tag t${r.team}">${r.team+1}</span>${r.team+1}팀<span class="pt">${r.match?'+1점 ♥':'다름'}</span></div><div class="ans">${r.ans.map(a=>`<span>${esc(a.name)}</span><b>${a.c===undefined?'(답 안 함)':esc(opts[a.c])}</b>`).join('')}</div></div>`).join('');
+    $('resList').innerHTML=(G.snap[n]||[]).map(r=>`<div class="res${r.match?' match':''}"><div class="hd"><span class="tag t${r.team}">${r.team+1}</span>${r.team+1}조<span class="pt">${r.match?'+1점 ♥':'다름'}</span></div><div class="ans">${r.ans.map(a=>`<span>${esc(a.name)}</span><b>${a.c===undefined?'(답 안 함)':esc(opts[a.c])}</b>`).join('')}</div></div>`).join('');
     $('nextBtn').textContent=n+1>=G.order.length?'최종 결과 보기':'다음 문제';
     return;
   }
   show('quiz');
-  $('qNo').textContent=`${n+1} / ${G.order.length} 문제`;$('qScore').textContent=`우리 팀 ${sc[me.team]}점`;
+  $('qNo').textContent=`${n+1} / ${G.order.length} 문제`;$('qScore').textContent=`우리 조 ${sc[me.team]}점`;
   $('qText').textContent=q;
   const mine=(G.answers[n]||{})[myId];
   const key=G.g+':'+n;
@@ -314,8 +314,8 @@ let joining=false;
 $('joinBtn').addEventListener('click',async()=>{
   const name=$('nick').value.trim().slice(0,8);
   if(!name){$('joinMsg').textContent='이름을 적어 주세요.';$('nick').focus();return}
-  if(pickTeam===null){$('joinMsg').textContent='팀을 골라 주세요.';return}
-  if(teamMembers(pickTeam).filter(p=>p.id!==myId).length>=2){$('joinMsg').textContent='이 팀은 2명이 다 찼어요.';return}
+  if(pickTeam===null){$('joinMsg').textContent='조를 골라 주세요.';return}
+  if(teamMembers(pickTeam).filter(p=>p.id!==myId).length>=2){$('joinMsg').textContent='이 조는 2명이 다 찼어요.';return}
   if(joining)return;joining=true;$('joinBtn').disabled=true;ls.set('cp-nick',name);
   await send({t:'join',r:S.room,id:myId,name,team:pickTeam});joining=false;$('joinBtn').disabled=false;
 });
@@ -324,7 +324,7 @@ const newGame=()=>{const idx=[...QS.keys()];for(let i=idx.length-1;i>0;i--){cons
   send({t:'start',r:S.room,g:'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),order:idx.slice(0,qCount)})};
 $('startBtn').addEventListener('click',()=>{
   const lonely=[...Array(TEAMS).keys()].filter(t=>teamMembers(t).length===1);
-  if(lonely.length)ask('아직 혼자인 팀이 있어요',`${lonely.map(t=>t+1+'팀').join(', ')}은 1명뿐이라 점수를 얻을 수 없어요. 그래도 시작할까요?`,newGame);else newGame();
+  if(lonely.length)ask('아직 혼자인 조가 있어요',`${lonely.map(t=>t+1+'조').join(', ')}는 1명뿐이라 점수를 얻을 수 없어요. 그래도 시작할까요?`,newGame);else newGame();
 });
 $('opts').addEventListener('click',e=>{const b=e.target.closest('.opt');const G=S.game;if(!b||!G||G.revealed.has(G.n))return;
   const c=+b.dataset.c;(G.answers[G.n]??={})[myId]=c;render();send({t:'ans',g:G.g,n:G.n,id:myId,c})});
@@ -332,8 +332,8 @@ $('revealBtn').addEventListener('click',()=>{const G=S.game;if(!G)return;const a
   const go=()=>send({t:'reveal',g:G.g,n:G.n});if(left)ask('답을 공개할까요?',`아직 ${left}명이 답하지 않았어요. 공개하면 더는 답할 수 없어요.`,go);else go()});
 $('nextBtn').addEventListener('click',()=>{const G=S.game;if(G)send({t:'next',g:G.g,n:G.n+1})});
 $('againBtn').addEventListener('click',newGame);
-$('leaveBtn').addEventListener('click',()=>ask('팀을 바꿀까요?','지금 팀에서 나가고 다시 이름과 팀을 고를 수 있어요. 지난 문제 점수는 그대로예요.',()=>{pickTeam=null;send({t:'leave',r:S.room,id:myId})}));
-$('resetBtn').addEventListener('click',()=>ask('처음부터 시작할까요?','모든 참가자와 점수가 지워지고, 모두 다시 이름과 팀을 골라야 해요.',async()=>{if(await req('DELETE','/events'))send({t:'reset',r:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)})}));
+$('leaveBtn').addEventListener('click',()=>ask('조를 바꿀까요?','지금 조에서 나가고 다시 이름과 조를 고를 수 있어요. 지난 문제 점수는 그대로예요.',()=>{pickTeam=null;send({t:'leave',r:S.room,id:myId})}));
+$('resetBtn').addEventListener('click',()=>ask('처음부터 시작할까요?','모든 참가자와 점수가 지워지고, 모두 다시 이름과 조를 골라야 해요.',async()=>{if(await req('DELETE','/events'))send({t:'reset',r:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)})}));
 let onYes=null;
 function ask(t,p,fn){$('dlgT').textContent=t;$('dlgP').textContent=p;onYes=fn;$('dlg').classList.remove('hide');$('yesBtn').focus()}
 $('noBtn').addEventListener('click',()=>$('dlg').classList.add('hide'));
