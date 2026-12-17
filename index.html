@@ -120,8 +120,7 @@ ol#rank{list-style:none;margin:0;padding:0}
 
 <script>
 {
-const TOPIC='bingo-wvsc4mppsh0mpabn';
-const BASE='https://ntfy.sh/'+TOPIC;
+const DB='https://bingo-game-d5743-default-rtdb.asia-southeast1.firebasedatabase.app/bingo';
 const $=i=>document.getElementById(i);
 const pay=i=>(i*1000).toLocaleString('ko-KR')+'원';
 const LINES=[[0,1,2,3],[4,5,6,7],[8,9,10,11],[12,13,14,15],[0,4,8,12],[1,5,9,13],[2,6,10,14],[3,7,11,15],[0,5,10,15],[3,6,9,12]];
@@ -142,8 +141,7 @@ function apply(ev){
   const id=typeof ev.id==='string'?ev.id.slice(0,40):'';
   switch(ev.t){
     case 'reset':S={round:String(ev.r||'r'),max:S.max,players:{},order:[],ranking:[]};break;
-    case 'max':{const n=Math.round(+ev.n);if(n>=2&&n<=10)S.max=n;break}
-    case 'join':{if(ev.r!==S.round||!id)break;const name=String(ev.name||'').slice(0,10);if(!name)break;
+        case 'join':{if(ev.r!==S.round||!id)break;const name=String(ev.name||'').slice(0,10);if(!name)break;
       if(!S.players[id]){if(S.order.length>=S.max)break;S.order.push(id);S.players[id]={name,lines:0,ready:false}}else S.players[id].name=name;break}
     case 'ready':if(ev.r===S.round&&S.players[id])S.players[id].ready=true;break;
     case 'lines':if(ev.r===S.round&&S.players[id])S.players[id].lines=Math.max(0,Math.min(10,+ev.n||0));break;
@@ -151,13 +149,14 @@ function apply(ev){
     case 'leave':if(ev.r===S.round&&S.players[id]&&!S.ranking.includes(id)){delete S.players[id];S.order=S.order.filter(x=>x!==id)}break;
   }
 }
-async function send(ev){
+async function req(method,path,body){
   for(let t=0;t<3;t++){
-    try{const r=await fetch(BASE,{method:'POST',body:JSON.stringify(ev)});if(r.ok)return true;if(r.status===429){flash('playMsg','요청이 너무 많아요. 잠시 후 다시 해 주세요.');return false}}catch(e){}
+    try{const r=await fetch(DB+path+'.json',{method,body:body===undefined?undefined:JSON.stringify(body)});if(r.ok)return true}catch(e){}
     await new Promise(r=>setTimeout(r,800*(t+1)));
   }
   $('status').textContent='전송에 실패했어요. 인터넷 연결을 확인해 주세요.';return false;
 }
+const send=ev=>req('POST','/events',{...ev,at:{'.sv':'timestamp'}});
 
 // fill grid inputs, created once
 $('fillGrid').innerHTML=Array.from({length:16},(_,i)=>`<input type="text" id="w${i}" maxlength="12" autocomplete="off" aria-label="${i+1}번 칸">`).join('');
@@ -257,11 +256,11 @@ $('bingo').addEventListener('click',async()=>{
   await send({t:'bingo',r:S.round,id:myId});
   claiming=false;render();
 });
-$('minus').addEventListener('click',()=>{const n=S.max-1;if(n>=2&&n>=S.order.length){S.max=n;render();send({t:'max',n})}});
-$('plus').addEventListener('click',()=>{const n=S.max+1;if(n<=10){S.max=n;render();send({t:'max',n})}});
+$('minus').addEventListener('click',()=>{const n=S.max-1;if(n>=2&&n>=S.order.length){S.max=n;render();req('PUT','/max',n)}});
+$('plus').addEventListener('click',()=>{const n=S.max+1;if(n<=10){S.max=n;render();req('PUT','/max',n)}});
 $('resetBtn').addEventListener('click',()=>$('dlg').classList.remove('hide'));
 $('noBtn').addEventListener('click',()=>$('dlg').classList.add('hide'));
-$('yesBtn').addEventListener('click',()=>{$('dlg').classList.add('hide');send({t:'reset',r:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)})});
+$('yesBtn').addEventListener('click',()=>{$('dlg').classList.add('hide');(async()=>{if(await req('DELETE','/events'))send({t:'reset',r:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)})})()});
 
 function boot(d){
   if(d&&Array.isArray(d.draft)){draft=d.draft.slice(0,16);while(draft.length<16)draft.push('');draft.forEach((v,i)=>$('w'+i).value=v)}
@@ -269,37 +268,35 @@ function boot(d){
 boot({});
 render();
 
-// connect: read what ntfy still holds, then listen live
-let lastId='all';
-function handle(d,live){
-  if(!d||d.event!=='message'||seen.has(d.id))return;
-  seen.add(d.id);lastId=d.id;
-  let ev;try{ev=JSON.parse(d.message)}catch(e){return}
-  apply(ev);
-  if(live&&ev.t==='reset')clearMine();
+// connect: stream the whole /bingo node and rebuild state from it
+let root={};
+function setAt(path,val,merge){
+  const parts=path.split('/').filter(Boolean);
+  if(!parts.length){root=merge?{...root,...val}:(val&&typeof val==='object'?val:{});return}
+  let o=root;for(let i=0;i<parts.length-1;i++){if(!o[parts[i]]||typeof o[parts[i]]!=='object')o[parts[i]]={};o=o[parts[i]]}
+  const k=parts[parts.length-1];
+  if(merge&&val&&typeof val==='object')o[k]={...(o[k]&&typeof o[k]==='object'?o[k]:{}),...val};
+  else if(val===null)delete o[k];else o[k]=val;
 }
-function clearMine(){if(me&&me.round!==S.round){me=null;ls.set('bingo-me',null);$('board').innerHTML='';draft=Array(16).fill('');for(let i=0;i<16;i++)$('w'+i).value=''}}
-async function connect(){
-  for(;;){
-    try{
-      const r=await fetch(BASE+'/json?poll=1&since='+lastId);
-      if(r.ok){(await r.text()).split('\n').forEach(l=>{if(l.trim()){try{handle(JSON.parse(l),false)}catch(e){}}});break}
-    }catch(e){}
-    $('status').textContent='연결 중… 인터넷 연결을 확인해 주세요.';
-    await new Promise(r=>setTimeout(r,3000));
-  }
-  clearMine();
-  gotOpen=true;connected=true;render();
-  const open=()=>{
-    const es=new EventSource(BASE+'/sse?since='+lastId);
-    es.onopen=()=>{connected=true;render()};
-    es.onmessage=m=>{let d;try{d=JSON.parse(m.data)}catch(e){return}handle(d,true);clearTimeout(open.t);open.t=setTimeout(render,30)};
-    es.onerror=()=>{connected=false;render();if(es.readyState===2){setTimeout(open,3000)}};
-  };
-  open();
+function rebuild(){
+  const mx=Math.round(+root.max);
+  S={round:'start',max:mx>=2&&mx<=10?mx:6,players:{},order:[],ranking:[]};
+  const ev=root.events&&typeof root.events==='object'?root.events:{};
+  Object.keys(ev).sort().forEach(k=>apply(ev[k]));
+  if(me&&me.round&&me.round!==S.round)clearMine();
+}
+function clearMine(){me=null;ls.set('bingo-me',null);$('board').innerHTML='';draft=Array(16).fill('');for(let i=0;i<16;i++)$('w'+i).value=''}
+function connect(){
+  const es=new EventSource(DB+'.json');
+  const on=(e,merge)=>{let d;try{d=JSON.parse(e.data)}catch(x){return}if(!d||typeof d.path!=='string')return;setAt(d.path,d.data,merge);gotOpen=true;connected=true;rebuild();clearTimeout(connect.t);connect.t=setTimeout(render,30)};
+  es.addEventListener('put',e=>on(e,false));
+  es.addEventListener('patch',e=>on(e,true));
+  es.onopen=()=>{connected=true;render()};
+  es.onerror=()=>{connected=false;render();if(es.readyState===2)setTimeout(connect,3000)};
+  es.addEventListener('cancel',()=>{$('status').textContent='저장소 접근이 거부됐어요. Firebase 규칙을 확인해 주세요.'});
 }
 connect();
-// ntfy keeps messages ~12h; if my join fell out of the log, re-join automatically
+// if my join is missing from the log (e.g. deleted), re-join automatically
 setInterval(()=>{if(gotOpen&&me&&me.round===S.round&&!S.players[myId]&&!joining&&S.order.length<S.max){send({t:'join',r:S.round,id:myId,name:me.name})}},20000);
 }
 </script>
