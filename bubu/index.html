@@ -13,7 +13,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 header{background:var(--red);color:#fff;padding:16px 16px 18px}
 header .in{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:12px;justify-content:space-between}
-h1{font:400 34px/1.05 Jua,"Noto Sans KR",sans-serif;margin:0;display:flex;align-items:center;gap:10px}
+h1{white-space:nowrap;font:400 34px/1.05 Jua,"Noto Sans KR",sans-serif;margin:0;display:flex;align-items:center;gap:10px}
 h1 .hrt{width:44px;height:44px;border-radius:50%;background:var(--gold);color:var(--red);display:grid;place-items:center;font-size:24px}
 header a.back{color:#fff;text-decoration:none;font:400 40px/1 Jua,sans-serif;padding:0 6px 0 0}
 #who{font-size:16px;text-align:right;font-weight:700}
@@ -408,7 +408,7 @@ function render(){
   renderTotals();
   $('status').textContent=connected?'':'연결 중… 잠시만 기다려 주세요.';
   const me=S.players[myId];const G=S.game;
-  $('who').textContent=me?`${me.name} · ${TL(me.team)}`:'';
+  $('who').textContent=me?`${TE[me.team]} ${me.name}`:'';
   const show=id=>['join','lobby','quiz','reveal','final'].forEach(x=>$(x).classList.toggle('hide',x!==id));
   $('leaveBtn').classList.toggle('hide',!me);
   $('scoreBox').classList.toggle('hide',!G);
@@ -427,7 +427,7 @@ function render(){
   // score board
   const sc=scores();const ranked=[...Array(TEAMS).keys()].filter(t=>teamMembers(t).length).sort((a,b)=>sc[b]-sc[a]||a-b);
   const fr=fineRows(sc,ranked);
-  $('score').innerHTML=fr.map(r=>`<li class="t${r.t}${r.t===me.team?' mine':''}"><span class="tag">${TE[r.t]}</span><span class="nm"><span class="who">${esc(r.name)}</span>${G.ended?`<span class="fine">${r.rank}등 · 벌금 <b>${won(r.amt)}</b></span>`:''}</span><span class="p">${r.score}점</span></li>`).join('');
+  $('score').innerHTML=fr.map(r=>`<li class="t${r.t}${r.t===me.team?' mine':''}"><span class="tag">${TE[r.t]}</span><span class="nm"><span class="who">${esc(r.name)}</span><span class="fine">${TL(r.t)}${G.ended?` · ${r.rank}등 · 벌금 <b>${won(r.amt)}</b>`:''}</span></span><span class="p">${r.score}점</span></li>`).join('');
   $('scoreT').textContent=G.ended?'이번 판 순위와 벌금':'팀 점수';
   $('fineNote').classList.toggle('hide',G.ended);
   if(G.ended){
