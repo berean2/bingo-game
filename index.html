@@ -79,11 +79,13 @@ ol#totals{list-style:none;margin:0;padding:0}#totals li{display:flex;justify-con
 #view div.cell{display:grid;place-items:center;text-align:center}#view .cell.win{border-color:var(--pink);box-shadow:inset 0 0 0 2px var(--pink)}
 #rank li.empty{display:block}.cnt{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.step{display:flex;align-items:center;gap:8px}.step button{min-width:48px;padding:0;font-size:22px}.step b{font:400 22px/1 Jua,sans-serif;min-width:48px;text-align:center}
 #status{font-size:14px;color:var(--mute);text-align:center;margin-bottom:12px}
+a.switch{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;margin:0 0 14px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--pinkd);font-weight:700;font-size:20px;text-decoration:none}a.switch:focus-visible{outline:3px solid var(--pinkd);outline-offset:2px}
 </style>
 </head>
 <body>
 <header><div class="in"><h1><span class="ball">B</span>빙고</h1><div id="who"></div></div></header>
 <main>
+<a class="switch" href="games/">🎲 다른 게임으로 바꾸기</a>
 <div id="status">연결 중…</div>
 
 <section id="join" class="hide">
