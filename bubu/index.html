@@ -13,7 +13,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 header{background:var(--red);color:#fff;padding:16px 16px 18px}
 header .in{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:12px;justify-content:space-between}
-h1{font:400 34px/1.05 Jua,"Noto Sans KR",sans-serif;margin:0;display:flex;align-items:center;gap:10px}
+h1{white-space:nowrap;font:400 34px/1.05 Jua,"Noto Sans KR",sans-serif;margin:0;display:flex;align-items:center;gap:10px}
 h1 .hrt{width:44px;height:44px;border-radius:50%;background:var(--gold);color:var(--red);display:grid;place-items:center;font-size:24px}
 header a.back{color:#fff;text-decoration:none;font:400 40px/1 Jua,sans-serif;padding:0 6px 0 0}
 #who{font-size:16px;text-align:right;font-weight:700}
@@ -33,7 +33,7 @@ button.wide{width:100%;margin-top:12px}
 .label{font-weight:700;margin:16px 0 8px}
 .teams{display:grid;gap:10px}
 .team{border-radius:14px;display:flex;align-items:center;gap:12px;text-align:left;background:var(--bg);color:var(--ink);border:3px solid var(--line);padding:12px 14px;min-height:72px}
-.team .tag{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;font:400 22px/1 Jua,sans-serif}
+.team .tag{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;font:400 26px/1 Jua,sans-serif}
 .team .mem{font-size:20px;line-height:1.35}
 .team .mem small{display:block;font-size:15px;color:var(--mute);font-weight:400}
 .team.on{border-color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}
@@ -63,7 +63,7 @@ button.wide{width:100%;margin-top:12px}
 .score .tag{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font:400 20px/1 Jua,sans-serif}
 .score .nm{font-weight:700;font-size:19px;overflow-wrap:anywhere}
 .score .p{font:400 28px/1 Jua,sans-serif;color:var(--redd)}
-.fine{display:block;font-size:15px;color:var(--mute);font-family:"Noto Sans KR",sans-serif}.fine b{color:var(--redd)}
+.fine{display:block;font-size:15px;color:var(--mute);font-family:"Noto Sans KR",sans-serif}.fine b{color:var(--redd);white-space:nowrap}
 #totals{list-style:none;margin:0;padding:0}#totals li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:20px;font-weight:700}#totals li:first-child{border-top:0}#totals li small{display:block;font-size:14px;font-weight:400;color:var(--mute)}#totals li .amt{font:400 24px/1 Jua,sans-serif;color:var(--redd);white-space:nowrap}#totals li.empty{display:block;font-weight:400;color:var(--mute);font-size:16px}
 .cnt{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}.cnt h2{margin:0}.cnt b{color:var(--mute);font-size:16px}
 .sm{min-height:46px;font-size:16px;padding:4px 14px}
@@ -377,6 +377,8 @@ function rebuild(){
   Object.keys(ev).sort().forEach(k=>apply(ev[k]));
 }
 const teamMembers=t=>Object.entries(S.players).filter(([,p])=>p.team===t).sort((x,y)=>x[1].at-y[1].at).map(([k,p])=>({id:k,...p}));
+// fun couple names shown instead of team numbers
+const TN=['잉꼬','원앙','바퀴벌레'],TE=['🦜','🦆','🪳'],TL=t=>TN[t]+' 부부';
 const teamName=t=>{const m=teamMembers(t);return m.length?m.map(p=>p.name).join(' ♥ '):'빈 팀'};
 
 function renderTeams(el,clickable){
@@ -384,7 +386,7 @@ function renderTeams(el,clickable){
     const m=teamMembers(t);const full=m.length>=2&&!m.some(p=>p.id===myId);
     const names=m.length?m.map(p=>esc(p.name)+(p.id===myId?' (나)':'')).join(' ♥ '):'아직 아무도 없어요';
     const sub=m.length>=2?'2명 완성':m.length===1?'1자리 남음':'2자리 남음';
-    return `<${clickable?'button type="button"':'div'} class="team t${t}${clickable&&pickTeam===t?' on':''}" data-t="${t}" ${clickable&&full?'disabled':''}><span class="tag">${t+1}</span><span class="mem">${names}<small>${t+1}팀 · ${sub}</small></span></${clickable?'button':'div'}>`;
+    return `<${clickable?'button type="button"':'div'} class="team t${t}${clickable&&pickTeam===t?' on':''}" data-t="${t}" ${clickable&&full?'disabled':''}><span class="tag">${TE[t]}</span><span class="mem">${names}<small>${TL(t)} · ${sub}</small></span></${clickable?'button':'div'}>`;
   }).join('');
 }
 
@@ -406,7 +408,7 @@ function render(){
   renderTotals();
   $('status').textContent=connected?'':'연결 중… 잠시만 기다려 주세요.';
   const me=S.players[myId];const G=S.game;
-  $('who').textContent=me?`${me.name} · ${me.team+1}팀`:'';
+  $('who').textContent=me?`${TE[me.team]} ${me.name}`:'';
   const show=id=>['join','lobby','quiz','reveal','final'].forEach(x=>$(x).classList.toggle('hide',x!==id));
   $('leaveBtn').classList.toggle('hide',!me);
   $('scoreBox').classList.toggle('hide',!G);
@@ -425,7 +427,7 @@ function render(){
   // score board
   const sc=scores();const ranked=[...Array(TEAMS).keys()].filter(t=>teamMembers(t).length).sort((a,b)=>sc[b]-sc[a]||a-b);
   const fr=fineRows(sc,ranked);
-  $('score').innerHTML=fr.map(r=>`<li class="t${r.t}${r.t===me.team?' mine':''}"><span class="tag">${r.t+1}</span><span class="nm"><span class="who">${esc(r.name)}</span>${G.ended?`<span class="fine">${r.rank}등 · 벌금 <b>${won(r.amt)}</b></span>`:''}</span><span class="p">${r.score}점</span></li>`).join('');
+  $('score').innerHTML=fr.map(r=>`<li class="t${r.t}${r.t===me.team?' mine':''}"><span class="tag">${TE[r.t]}</span><span class="nm"><span class="who">${esc(r.name)}</span><span class="fine">${TL(r.t)}${G.ended?` · ${r.rank}등 · 벌금 <b>${won(r.amt)}</b>`:''}</span></span><span class="p">${r.score}점</span></li>`).join('');
   $('scoreT').textContent=G.ended?'이번 판 순위와 벌금':'팀 점수';
   $('fineNote').classList.toggle('hide',G.ended);
   if(G.ended){
@@ -435,14 +437,14 @@ function render(){
     if(!(root.settled&&root.settled[G.g])&&!saving.has(G.g)){saving.add(G.g);const g=G.g,rows=fr.map(r=>({name:r.name,score:r.score,rank:r.rank,amt:r.amt}));
       req('PUT','/history/'+g,{at:{'.sv':'timestamp'},rows}).then(ok=>ok&&req('PUT','/settled/'+g,true)).finally(()=>saving.delete(g))}
     const top=Math.max(...ranked.map(t=>sc[t]));const win=ranked.filter(t=>sc[t]===top);
-    $('winText').innerHTML=win.length>1?`공동 우승!<br>${win.map(t=>esc(teamName(t))).join('<br>')}`:`우승은 ${win[0]+1}팀<br>${esc(teamName(win[0]))}!`;
+    $('winText').innerHTML=win.length>1?`공동 우승!<br>${win.map(t=>TE[t]+' '+TL(t)+'<br>'+esc(teamName(t))).join('<br>')}`:`우승은 ${TE[win[0]]} ${TL(win[0])}<br>${esc(teamName(win[0]))}!`;
     return;
   }
   const n=G.n,[q,opts]=QS[G.order[n]];
   if(G.revealed.has(n)){
     show('reveal');
     $('rNo').textContent=`${n+1}번 문제 결과`;$('rText').textContent=q;
-    $('resList').innerHTML=(G.snap[n]||[]).map(r=>`<div class="res${r.match?' match':''}"><div class="hd"><span class="tag t${r.team}">${r.team+1}</span>${r.team+1}팀<span class="pt">${r.match?'+1점 ♥':'다름'}</span></div><div class="ans">${r.ans.map(a=>`<span>${esc(a.name)}</span><b>${a.c===undefined?'(답 안 함)':esc(opts[a.c])}</b>`).join('')}</div></div>`).join('');
+    $('resList').innerHTML=(G.snap[n]||[]).map(r=>`<div class="res${r.match?' match':''}"><div class="hd"><span class="tag t${r.team}">${TE[r.team]}</span>${TL(r.team)}<span class="pt">${r.match?'+1점 ♥':'다름'}</span></div><div class="ans">${r.ans.map(a=>`<span>${esc(a.name)}</span><b>${a.c===undefined?'(답 안 함)':esc(opts[a.c])}</b>`).join('')}</div></div>`).join('');
     $('nextBtn').textContent=n+1>=G.order.length?'최종 결과 보기':'다음 문제';
     return;
   }
@@ -489,7 +491,7 @@ const newGame=async()=>{
 };
 $('startBtn').addEventListener('click',()=>{
   const lonely=[...Array(TEAMS).keys()].filter(t=>teamMembers(t).length===1);
-  if(lonely.length)ask('아직 혼자인 팀이 있어요',`${lonely.map(t=>t+1+'팀').join(', ')}은 1명뿐이라 점수를 얻을 수 없어요. 그래도 시작할까요?`,newGame);else newGame();
+  if(lonely.length)ask('아직 혼자인 팀이 있어요',`${lonely.map(TL).join(', ')}는 1명뿐이라 점수를 얻을 수 없어요. 그래도 시작할까요?`,newGame);else newGame();
 });
 $('opts').addEventListener('click',e=>{const b=e.target.closest('.opt');const G=S.game;if(!b||!G||G.revealed.has(G.n))return;
   const c=+b.dataset.c;(G.answers[G.n]??={})[myId]=c;render();send({t:'ans',g:G.g,n:G.n,id:myId,c})});
