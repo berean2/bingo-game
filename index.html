@@ -63,6 +63,7 @@ ol#rank{list-style:none;margin:0;padding:0}
 #dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:9}
 #dlg .box{background:var(--card);color:var(--ink);border-radius:18px;padding:20px;max-width:360px;width:100%}
 #dlg .row{margin-top:16px;justify-content:flex-end}
+ol#totals{list-style:none;margin:0;padding:0}#totals li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:20px;font-weight:700}#totals li:first-child{border-top:0}#totals li span:last-child{font:400 24px/1 Jua,sans-serif;color:var(--pinkd);white-space:nowrap}#totals li small{font-weight:400;font-size:14px;color:var(--mute);margin-left:6px}#totals li.empty{font-size:15px;font-weight:400;color:var(--mute)}
 #shout{position:fixed;inset:0;background:var(--pink);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:10;text-align:center;padding:24px}
 #shout.hide{display:none}
 #shoutBig{font:400 clamp(80px,26vw,150px)/1 Jua,sans-serif}
@@ -125,6 +126,13 @@ ol#rank{list-style:none;margin:0;padding:0}
   <p class="note" id="payNote"></p>
 </section>
 
+<section>
+  <div class="cnt"><h2 style="margin:0">누적 벌금</h2><b id="gameN"></b></div>
+  <ol id="totals"></ol>
+  <p class="note" id="totNote"></p>
+  <div style="text-align:center"><button class="ghost sm" id="clearTot" type="button">누적 지우기</button></div>
+</section>
+
 <div class="foot"><button class="ghost" id="resetBtn">새 게임 시작</button></div>
 </main>
 
@@ -163,6 +171,7 @@ const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return 
 
 let myId=ls.get('bingo-id');if(!myId){myId='p'+Math.random().toString(36).slice(2,10);ls.set('bingo-id',myId)}
 // shared state rebuilt from the event log
+let root={};
 let S={round:'start',max:6,size:4,players:{},order:[],ranking:[]};
 const seen=new Set();let connected=false,gotOpen=false;
 let me=ls.get('bingo-me');// {round,name,words,marked,ready}
@@ -228,6 +237,7 @@ function render(){
   $('joinMsg').textContent=full&&!m?`이미 ${S.max}명이 참가했어요.`:'';
   if(m&&me.ready)renderBoard();
   renderRank(list);
+  renderTotals();
   if(viewId)renderView();
 }
 function renderBoard(){
@@ -388,19 +398,42 @@ $('shoutManual').addEventListener('click',claim);
 $('shoutCancel').addEventListener('click',closeShout);
 $('minus').addEventListener('click',()=>{const n=S.max-1;if(n>=2&&n>=S.order.length){S.max=n;render();req('PUT','/max',n)}});
 $('plus').addEventListener('click',()=>{const n=S.max+1;if(n<=10){S.max=n;render();req('PUT','/max',n)}});
+// final standing of this game: [{name,amt}] once everyone but at most one has called bingo
+function finalRows(){
+  const list=S.order.filter(id=>S.players[id]);
+  const ranked=S.ranking.filter(id=>S.players[id]),rest=list.filter(id=>!ranked.includes(id));
+  if(list.length<2||!ranked.length||rest.length>1)return null;
+  return [...ranked,...rest].map((id,i)=>({name:S.players[id].name,amt:i*1000}));
+}
+function history(){const h=root.history&&typeof root.history==='object'?root.history:{};return Object.values(h).filter(g=>g&&Array.isArray(g.rows))}
+function renderTotals(){
+  const games=history(),tot={},cnt={};
+  for(const g of games)for(const r of g.rows){const n=String(r&&r.name||'').slice(0,10);if(!n)continue;tot[n]=(tot[n]||0)+(+r.amt||0);cnt[n]=(cnt[n]||0)+1}
+  const names=Object.keys(tot).sort((a,b)=>tot[b]-tot[a]||a.localeCompare(b,'ko'));
+  $('gameN').textContent=games.length?`${games.length}판 합계`:'';
+  $('totals').innerHTML=names.length?names.map(n=>`<li><span>${esc(n)}<small>${cnt[n]}판</small></span><span>${esc(tot[n].toLocaleString('ko-KR'))}원</span></li>`).join(''):'<li class="empty">아직 끝난 게임이 없어요.</li>';
+  $('totNote').textContent=finalRows()?'이번 게임이 끝났어요. "새 게임 시작"을 누르면 이번 벌금이 누적에 더해져요.':'게임이 끝난 뒤 "새 게임 시작"을 누르면 그 판의 벌금이 여기에 더해져요. 같은 닉네임으로 참가해야 한 사람으로 합쳐져요.';
+  $('clearTot').classList.toggle('hide',!games.length);
+}
 let pendingSize=0;
-const newGame=async size=>{if(size&&!(await req('PUT','/size',size)))return;if(await req('DELETE','/events'))send({t:'reset',r:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)})};
+const newGame=async size=>{
+  const rows=finalRows();
+  // keyed by round, so two people pressing at once save the same game only once
+  if(rows&&!(await req('PUT','/history/'+(S.round==='start'?'s'+Date.now().toString(36):S.round),{at:{'.sv':'timestamp'},rows})))return;
+  if(size&&!(await req('PUT','/size',size)))return;if(await req('DELETE','/events'))send({t:'reset',r:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)})};
 function ask(size){
   pendingSize=size;
   $('dlgT').textContent=size?`빙고판을 ${size}x${size}로 바꿀까요?`:'새 게임을 시작할까요?';
-  $('dlgP').textContent=(size?'크기를 바꾸면 새 게임으로 시작돼요. ':'')+'모든 참가자와 빙고판, 랭킹이 지워지고 처음부터 다시 참가해야 해요.';
+  const fin=finalRows(),playing=S.order.length>0;
+  $('dlgP').textContent=(size?'크기를 바꾸면 새 게임으로 시작돼요. ':'')+(fin?'이번 게임의 벌금을 누적에 더하고, ':playing?'이번 게임은 아직 끝나지 않아서 벌금이 누적되지 않아요. ':'')+'모든 참가자와 빙고판, 랭킹이 지워지고 처음부터 다시 참가해야 해요.';
   $('dlg').classList.remove('hide');
 }
+$('clearTot').addEventListener('click',()=>{pendingSize=-1;$('dlgT').textContent='누적 벌금을 지울까요?';$('dlgP').textContent='지금까지 쌓인 모든 판의 벌금 기록이 지워지고 되돌릴 수 없어요.';$('dlg').classList.remove('hide')});
 $('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const z=+b.dataset.z;if(z===S.size)return;
   if(S.order.length)ask(z);else{S.size=z;render();req('PUT','/size',z)}});
 $('resetBtn').addEventListener('click',()=>ask(0));
 $('noBtn').addEventListener('click',()=>$('dlg').classList.add('hide'));
-$('yesBtn').addEventListener('click',()=>{$('dlg').classList.add('hide');newGame(pendingSize)});
+$('yesBtn').addEventListener('click',()=>{$('dlg').classList.add('hide');if(pendingSize===-1)req('DELETE','/history');else newGame(pendingSize)});
 
 function boot(d){
 }
@@ -408,7 +441,6 @@ boot({});
 render();
 
 // connect: stream the whole /bingo node and rebuild state from it
-let root={};
 function setAt(path,val,merge){
   const parts=path.split('/').filter(Boolean);
   if(!parts.length){root=merge?{...root,...val}:(val&&typeof val==='object'?val:{});return}
