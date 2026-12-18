@@ -63,7 +63,11 @@ button.wide{width:100%;margin-top:12px}
 .score .tag{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font:400 20px/1 Jua,sans-serif}
 .score .nm{font-weight:700;font-size:19px;overflow-wrap:anywhere}
 .score .p{font:400 28px/1 Jua,sans-serif;color:var(--redd)}
-.score li.mine .nm::after{content:" (우리 팀)";color:var(--mute);font-weight:400;font-size:15px}
+.fine{display:block;font-size:15px;color:var(--mute);font-family:"Noto Sans KR",sans-serif}.fine b{color:var(--redd)}
+#totals{list-style:none;margin:0;padding:0}#totals li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:20px;font-weight:700}#totals li:first-child{border-top:0}#totals li small{display:block;font-size:14px;font-weight:400;color:var(--mute)}#totals li .amt{font:400 24px/1 Jua,sans-serif;color:var(--redd);white-space:nowrap}#totals li.empty{display:block;font-weight:400;color:var(--mute);font-size:16px}
+.cnt{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}.cnt h2{margin:0}.cnt b{color:var(--mute);font-size:16px}
+.sm{min-height:46px;font-size:16px;padding:4px 14px}
+.score li.mine .nm .who::after{content:" (우리 팀)";color:var(--mute);font-weight:400;font-size:15px}
 .trophy{font:400 64px/1 Jua,sans-serif;text-align:center;margin:4px 0}
 .win{font:400 30px/1.3 Jua,"Noto Sans KR",sans-serif;text-align:center;margin:0 0 14px;word-break:keep-all}
 .big{font:400 26px/1 Jua,"Noto Sans KR",sans-serif;min-height:68px}
@@ -124,8 +128,16 @@ button.wide{width:100%;margin-top:12px}
 </section>
 
 <section id="scoreBox" class="hide">
-  <h2>팀 점수</h2>
+  <h2 id="scoreT">팀 점수</h2>
   <ol class="score" id="score"></ol>
+  <p class="note" id="fineNote">게임이 끝나면 순위에 따라 벌금이 정해져요. 1등 0원, 2등 5,000원, 3등 10,000원.</p>
+</section>
+
+<section id="totBox" class="hide">
+  <div class="cnt"><h2>누적 벌금</h2><b id="gameN"></b></div>
+  <ol id="totals"></ol>
+  <p class="note">한 판이 끝날 때마다 그 판의 벌금이 저절로 더해져요. 같은 이름으로 같은 짝과 참가해야 한 팀으로 합쳐져요.</p>
+  <div style="text-align:center;margin-top:10px"><button class="ghost sm" id="clearTot" type="button">누적 지우기</button></div>
 </section>
 
 <div class="foot">
@@ -254,8 +266,22 @@ function renderTeams(el,clickable){
   }).join('');
 }
 
+// fine by rank: teams with the same score share the better rank
+const FINE=[0,5000,10000];
+const won=n=>(+n||0).toLocaleString('ko-KR')+'원';
+function fineRows(sc,ranked){return ranked.map(t=>{const rank=1+ranked.filter(u=>sc[u]>sc[t]).length;return{t,name:teamName(t),score:sc[t],rank,amt:FINE[Math.min(rank,FINE.length)-1]}})}
+const history=()=>{const h=root.history&&typeof root.history==='object'?root.history:{};return Object.keys(h).sort().map(k=>h[k]).filter(g=>g&&Array.isArray(g.rows))};
+function renderTotals(){
+  const games=history(),tot={},cnt={};
+  for(const g of games)for(const r of g.rows){const n=String(r&&r.name||'').slice(0,40);if(!n)continue;tot[n]=(tot[n]||0)+(+r.amt||0);cnt[n]=(cnt[n]||0)+1}
+  const names=Object.keys(tot).sort((a,b)=>tot[b]-tot[a]||a.localeCompare(b,'ko'));
+  $('totBox').classList.toggle('hide',!games.length);
+  $('gameN').textContent=games.length?`${games.length}판 합계`:'';
+  $('totals').innerHTML=names.map(n=>`<li><span>${esc(n)}<small>${cnt[n]}판</small></span><span class="amt">${won(tot[n])}</span></li>`).join('');
+}
 function render(){
   if(!S)return;
+  renderTotals();
   $('status').textContent=connected?'':'연결 중… 잠시만 기다려 주세요.';
   const me=S.players[myId];const G=S.game;
   $('who').textContent=me?`${me.name} · ${me.team+1}팀`:'';
@@ -276,9 +302,16 @@ function render(){
   }
   // score board
   const sc=scores();const ranked=[...Array(TEAMS).keys()].filter(t=>teamMembers(t).length).sort((a,b)=>sc[b]-sc[a]||a-b);
-  $('score').innerHTML=ranked.map(t=>`<li class="t${t}${t===me.team?' mine':''}"><span class="tag">${t+1}</span><span class="nm">${esc(teamName(t))}</span><span class="p">${sc[t]}점</span></li>`).join('');
+  const fr=fineRows(sc,ranked);
+  $('score').innerHTML=fr.map(r=>`<li class="t${r.t}${r.t===me.team?' mine':''}"><span class="tag">${r.t+1}</span><span class="nm"><span class="who">${esc(r.name)}</span>${G.ended?`<span class="fine">${r.rank}등 · 벌금 <b>${won(r.amt)}</b></span>`:''}</span><span class="p">${r.score}점</span></li>`).join('');
+  $('scoreT').textContent=G.ended?'이번 판 순위와 벌금':'팀 점수';
+  $('fineNote').classList.toggle('hide',G.ended);
   if(G.ended){
     show('final');
+    // record this game's fines once; every phone writes the same value under the game id, so repeats are harmless
+    // /settled survives "누적 지우기", so a cleared game is not added back while its final screen is still open
+    if(!(root.settled&&root.settled[G.g])&&!saving.has(G.g)){saving.add(G.g);const g=G.g,rows=fr.map(r=>({name:r.name,score:r.score,rank:r.rank,amt:r.amt}));
+      req('PUT','/history/'+g,{at:{'.sv':'timestamp'},rows}).then(ok=>ok&&req('PUT','/settled/'+g,true)).finally(()=>saving.delete(g))}
     const top=Math.max(...ranked.map(t=>sc[t]));const win=ranked.filter(t=>sc[t]===top);
     $('winText').innerHTML=win.length>1?`공동 우승!<br>${win.map(t=>esc(teamName(t))).join('<br>')}`:`우승은 ${win[0]+1}팀<br>${esc(teamName(win[0]))}!`;
     return;
@@ -311,7 +344,7 @@ function render(){
 
 // UI events
 $('teamPick').addEventListener('click',e=>{const b=e.target.closest('.team');if(!b||b.disabled)return;pickTeam=+b.dataset.t;$('joinMsg').textContent='';render()});
-let joining=false;
+let joining=false;const saving=new Set();
 $('joinBtn').addEventListener('click',async()=>{
   const name=$('nick').value.trim().slice(0,8);
   if(!name){$('joinMsg').textContent='이름을 적어 주세요.';$('nick').focus();return}
@@ -334,7 +367,8 @@ $('revealBtn').addEventListener('click',()=>{const G=S.game;if(!G)return;const a
 $('nextBtn').addEventListener('click',()=>{const G=S.game;if(G)send({t:'next',g:G.g,n:G.n+1})});
 $('againBtn').addEventListener('click',newGame);
 $('leaveBtn').addEventListener('click',()=>ask('팀을 바꿀까요?','지금 팀에서 나가고 다시 이름과 팀을 고를 수 있어요. 지난 문제 점수는 그대로예요.',()=>{pickTeam=null;send({t:'leave',r:S.room,id:myId})}));
-$('resetBtn').addEventListener('click',()=>ask('처음부터 시작할까요?','모든 참가자와 점수가 지워지고, 모두 다시 이름과 팀을 골라야 해요.',async()=>{if(await req('DELETE','/events'))send({t:'reset',r:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)})}));
+$('clearTot').addEventListener('click',()=>ask('누적 벌금을 지울까요?','지금까지 쌓인 모든 판의 벌금 기록이 지워지고 되돌릴 수 없어요.',()=>req('DELETE','/history')));
+$('resetBtn').addEventListener('click',()=>ask('처음부터 시작할까요?','모든 참가자와 점수가 지워지고, 모두 다시 이름과 팀을 골라야 해요. 누적 벌금은 그대로 남아요.',async()=>{if(await req('DELETE','/events'))send({t:'reset',r:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)})}));
 let onYes=null;
 function ask(t,p,fn){$('dlgT').textContent=t;$('dlgP').textContent=p;onYes=fn;$('dlg').classList.remove('hide');$('yesBtn').focus()}
 $('noBtn').addEventListener('click',()=>$('dlg').classList.add('hide'));
