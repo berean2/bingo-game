@@ -1,0 +1,15 @@
+{
+  "name": "김사골 내기",
+  "short_name": "김사골 내기",
+  "description": "골프 라운드 내기 벌금을 함께 기록하고 정산하는 앱",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f5a36",
+  "theme_color": "#0f5a36",
+  "lang": "ko",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}
